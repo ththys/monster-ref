@@ -495,6 +495,23 @@ def main():
         check("제목 누르면 홈", pg.evaluate("location.hash") == "#home")
         check("크게 보기는 원본 화질", "w_640" in card_src and big_v.endswith("/upload/pat1.mp4") and big_g.endswith("/upload/pat2.gif") and big_i.endswith("/upload/img3.png"), f"{card_src} | {big_v} | {big_g} | {big_i}")
 
+        # 7-6g) Ctrl+S: 열린 창 저장 (몬스터 창·용어 창 등 어느 창이든)
+        pg.goto(url + "#monsters"); pg.wait_for_timeout(300)
+        pg.click("#addBtn"); pick_or_type(pg, "f_game", "단축키 게임"); pg.fill("#f_name", "단축키 몬스터")
+        pg.keyboard.press("Control+s"); pg.wait_for_timeout(400)
+        saved1 = pg.locator("#rows tr", has_text="단축키 몬스터").count() == 1 and pg.locator("#scrim").is_hidden()
+        pg.goto(url + "#terms"); pg.wait_for_timeout(300)
+        opened = pg.locator("#addBtn").is_visible()
+        saved2 = True
+        if opened:
+            pg.click("#addBtn"); pg.wait_for_timeout(200)
+            if pg.locator("#scrim form").count():
+                first = pg.locator("#scrim form input[type=text], #scrim form input:not([type])").first
+                first.fill("단축키용어"); pg.keyboard.press("Control+s"); pg.wait_for_timeout(400)
+                saved2 = pg.locator("#scrim").is_hidden()
+        pg.keyboard.press("Control+s"); pg.wait_for_timeout(100)
+        check("Ctrl+S로 열린 창 저장", saved1 and saved2, f"{saved1},{saved2}")
+
         # 7-7) 영상 링크: 새 탭 대신 화면 위 재생
         pg.route("**/youtube-nocookie.com/**", lambda r: r.fulfill(body="<html></html>", content_type="text/html"))
         pg.route("**/i.ytimg.com/**", lambda r: r.abort())

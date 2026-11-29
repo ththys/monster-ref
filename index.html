@@ -1105,6 +1105,18 @@ const SEED = [{id:"zzz-primordial-nightmare",game:"젠레스 존 제로",name:"�
   systems:[{name:"제어기",label:"공략",note:"극한 회피 또는 극한 지원을 시전하여 제어기를 피해 회피\n- N회 성공 시 피해량을 줌\n- 이때 유저는 궁극기를 사용 못함\n- 태그 게이지를 무한으로 사용 가능"}],
   pcs:[{name:"엽빛나",label:"공략",note:""}],link:"",image:"",createdAt:1793786300000,updatedAt:1793786300000}];
 const uid = () => "m" + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+/* Ctrl+S(맥은 ⌘S): 지금 열린 입력 창을 저장. 창이 없으면 브라우저의 "페이지 저장"만 막음 */
+addEventListener("keydown",e=>{
+  if(!(e.ctrlKey||e.metaKey) || e.altKey || e.shiftKey || e.code!=="KeyS") return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if(e.repeat) return;
+  const sc=document.getElementById("scrim"), f=sc && !sc.hidden && sc.querySelector("form");
+  if(!f){ toast("저장할 입력 창이 열려 있지 않아요"); return; }
+  const b=f.querySelector('button[type="submit"],#fSave');
+  if(b && b.disabled) return;
+  const ae=document.activeElement; if(ae && ae.blur && f.contains(ae) && ae.tagName==="INPUT") { ae.dispatchEvent(new Event("change",{bubbles:true})); }
+  if(b && b.type!=="submit") b.click(); else f.requestSubmit(b && b.form===f ? b : undefined);
+},true);
 /* 창 안에서 누르고 바깥(어두운 배경)에서 놓으면 클릭으로 치지 않음 */
 let downEl=null;
 addEventListener("pointerdown",e=>{ downEl=e.target; },true);
@@ -2123,7 +2135,7 @@ function openDefForm(k, cat, name, m){
         <small>${n>1?`${esc(name)}를 쓰는 ${KINDS[k].label} ${n}개에 모두 같은 내용이 보여요 · `:""}⌘/Ctrl+Enter 저장</small></div>
       ${m?`<button type="button" class="btn sm" id="nFull" style="justify-self:start;grid-column:1/-1">${KINDS[kindOf(m)].label} 레퍼런스 전체 편집 →</button>`:""}
       <div class="err" id="fErr" hidden></div>
-      <div class="foot">${m?`<button type="button" class="btn" id="fCopy" title="${esc(m.name)} 레퍼런스를 텍스트로 복사">복사</button><button type="button" class="btn" id="fDup" title="${esc(m.name)} 레퍼런스로 새 레퍼런스 만들기" style="margin-right:auto">복제</button>`:""}<button type="button" class="btn" id="fCancel">취소</button><button type="submit" class="btn primary" id="fSave">저장</button></div>
+      <div class="foot">${m?`<button type="button" class="btn" id="fCopy" title="${esc(m.name)} 레퍼런스를 텍스트로 복사">복사</button><button type="button" class="btn" id="fDup" title="${esc(m.name)} 레퍼런스로 새 레퍼런스 만들기" style="margin-right:auto">복제</button>`:""}<button type="button" class="btn" id="fCancel">취소</button><button type="submit" class="btn primary" id="fSave" title="저장 (Ctrl+S)">저장</button></div>
     </form></div>`;
   sc.hidden=false;
   const ta=$("#nNote"); ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length);
@@ -2791,7 +2803,7 @@ function openForm(m, copyFrom, opts){
       <div class="field full"><label for="f_guide">${K.guide}</label><textarea id="f_guide" style="min-height:${SYS?140:220}px" placeholder="${SYS?"## 규칙&#10;…&#10;&#10;## 특징&#10;- …":fKind==="pc"?"## 운용 요약&#10;…&#10;&#10;## 스킬 구성·순서&#10;- …&#10;&#10;## 팁&#10;- …":"## 패턴 요약&#10;…&#10;&#10;## 공략 포인트&#10;- …"}">${esc(v?.guide||"")}</textarea><small>길게 써도 돼요 · ‘## 제목’ 줄은 소제목, 빈 줄로 문단 구분</small></div>
       ${SYS?varFieldHTML():""}
       <div class="err" id="fErr" hidden></div>
-      <div class="foot">${m?`<button type="button" class="btn" id="fCopy" title="지금 입력된 내용을 텍스트로 복사">복사</button><button type="button" class="btn" id="fDup" title="지금 입력된 내용으로 새 레퍼런스 만들기" style="margin-right:auto">복제</button>`:""}<button type="button" class="btn" id="fCancel">취소</button><button type="submit" class="btn primary" id="fSave">${m?"저장":"추가"}</button></div>
+      <div class="foot">${m?`<button type="button" class="btn" id="fCopy" title="지금 입력된 내용을 텍스트로 복사">복사</button><button type="button" class="btn" id="fDup" title="지금 입력된 내용으로 새 레퍼런스 만들기" style="margin-right:auto">복제</button>`:""}<button type="button" class="btn" id="fCancel">취소</button><button type="submit" class="btn primary" id="fSave" title="저장 (Ctrl+S)">${m?"저장":"추가"}</button></div>
     </form></div>`;
   sc.hidden=false; setThumb(); wireAC(); wireGameSelect(); wireSysNames(m&&!copyFrom?m.id:null); wireParentPicker();
   if(m){
@@ -2957,7 +2969,7 @@ function openTermLink(word, game, queue){
         <label><input type="radio" name="t_rel" value="similar"><span>비슷한 말 <small>(옆에만 보여 줌)</small></span></label></div></div>
       ${game?`<div class="field full"><label class="solock"><input type="checkbox" id="t_game" checked><span>${esc(game)}에서만 이 뜻 <small>— 다른 게임에선 같은 글자가 다른 뜻일 수 있으면 켜 두세요</small></span></label></div>`:""}
       <div class="err" id="fErr" hidden></div>
-      <div class="foot">${queue&&queue.length?`<button type="button" class="btn" id="t_skip">건너뛰기 (${queue.length}개 남음)</button>`:""}<button type="button" class="btn" id="fCancel">취소</button><button type="submit" class="btn primary" id="fSave">연결</button></div>
+      <div class="foot">${queue&&queue.length?`<button type="button" class="btn" id="t_skip">건너뛰기 (${queue.length}개 남음)</button>`:""}<button type="button" class="btn" id="fCancel">취소</button><button type="submit" class="btn primary" id="fSave" title="저장 (Ctrl+S)">연결</button></div>
     </form></div>`;
   sc.hidden=false;
   const next=()=>{ closeForm(true); if(queue&&queue.length){ const [w,g]=queue[0]; openTermLink(w,g,queue.slice(1)); } };
@@ -3045,7 +3057,7 @@ function openTermEdit(t){
       <div class="field full"><label>묶인 말</label><div id="t_al" class="talist"></div></div>
       <div class="field full"><label for="t_note">메모</label><input id="t_note" type="text" value="${esc(t.note||"")}" placeholder="예) 방어력을 일부·전부 무시하고 피해"></div>
       <div class="err" id="fErr" hidden></div>
-      <div class="foot"><button type="button" class="btn danger" id="t_del" style="margin-right:auto">삭제</button><button type="button" class="btn" id="fCancel">취소</button><button type="submit" class="btn primary" id="fSave">저장</button></div>
+      <div class="foot"><button type="button" class="btn danger" id="t_del" style="margin-right:auto">삭제</button><button type="button" class="btn" id="fCancel">취소</button><button type="submit" class="btn primary" id="fSave" title="저장 (Ctrl+S)">저장</button></div>
     </form></div>`;
   sc.hidden=false; draw();
   $("#t_al").onchange=e=>{ const s2=e.target.closest("[data-trel]"); if(s2) al[+s2.dataset.trel].rel=s2.value; };
@@ -3442,7 +3454,7 @@ function openGameForm(m, presetGame, opt){
     ["ul","• 목록"],["ol","1. 목록"],["quote","❝ 인용"],["hr","― 구분선"],["link","링크"],"|",["img","사진·움짤 넣기"],["mention","@ 시스템"]];
   sc.innerHTML=`<div class="modal gwrite" role="dialog" aria-modal="true" aria-labelledby="fTitle">
     <header><h2 id="fTitle">${IDEA?"아이디어":"게임 정리"} ${m?"편집":"쓰기"}</h2>
-      <div class="gwhb"><span class="gwsave" id="gwState"></span><button type="button" class="btn" id="fCancel">닫기</button><button type="button" class="btn primary" id="fSave">${m?"저장":"올리기"}</button></div></header>
+      <div class="gwhb"><span class="gwsave" id="gwState"></span><button type="button" class="btn" id="fCancel">닫기</button><button type="button" class="btn primary" id="fSave" title="저장 (Ctrl+S)">${m?"저장":"올리기"}</button></div></header>
     <form id="form" novalidate class="gwform">
       <div class="gwdraft" id="gwDraft" hidden></div>
 ${IDEA?`      <div class="gwmeta">
@@ -4394,7 +4406,7 @@ function openWorkForm(w){
       <div class="field full"><label for="w_body">상세 설명</label><textarea id="w_body" placeholder="기획 의도, 핵심 규칙, 결과와 회고 등" style="min-height:180px">${esc(w?.body||"")}</textarea></div>
       <div class="field full"><label for="w_links">링크</label><textarea id="w_links" placeholder="기획서 | https://docs.google.com/…&#10;플레이 영상 | https://youtu.be/…" style="min-height:80px">${esc(linksText(w?.links))}</textarea><small>한 줄에 하나씩, ‘이름 | 주소’ 형식 · 유튜브 링크는 상세 화면에 영상으로 바로 보여요</small></div>
       <div class="err" id="fErr" hidden></div>
-      <div class="foot"><button type="button" class="btn" id="fCancel">취소</button><button type="submit" class="btn primary" id="fSave">${w?"저장":"추가"}</button></div>
+      <div class="foot"><button type="button" class="btn" id="fCancel">취소</button><button type="submit" class="btn primary" id="fSave" title="저장 (Ctrl+S)">${w?"저장":"추가"}</button></div>
     </form></div>`;
   formGallery=((w&&w.gallery)||[]).map(g=>({...g})); galBusy=0;
   sc.hidden=false; setThumb(); wireMediaField(); wireGallery(); wireAC();
@@ -4428,7 +4440,7 @@ function openProfileForm(){
       <div class="field"><label for="p_layout">포트폴리오 기본 보기</label><select id="p_layout" style="border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:8px 10px"><option value="grid" ${(P.workLayout||"grid")==="grid"?"selected":""}>목록 (카드)</option><option value="slides" ${P.workLayout==="slides"?"selected":""}>슬라이드</option></select><small>방문자가 직접 바꿔 볼 수도 있어요</small></div>
       <div class="field full"><label for="p_contacts">연락처</label><textarea id="p_contacts" style="min-height:80px" placeholder="이메일 | name@example.com&#10;GitHub | https://github.com/…">${esc(P.contacts||"")}</textarea><small>한 줄에 하나씩, ‘이름 | 값’ 형식 · 방문자 화면에 그대로 공개돼요</small></div>
       <div class="err" id="fErr" hidden></div>
-      <div class="foot"><button type="button" class="btn" id="fCancel">취소</button><button type="submit" class="btn primary" id="fSave">저장</button></div>
+      <div class="foot"><button type="button" class="btn" id="fCancel">취소</button><button type="submit" class="btn primary" id="fSave" title="저장 (Ctrl+S)">저장</button></div>
     </form></div>`;
   sc.hidden=false; $("#p_name").focus();
   $("#fClose").onclick=$("#fCancel").onclick=closeForm;
@@ -4455,7 +4467,7 @@ function openAboutForm(key){
       <div class="ed" id="edList"></div>
       <input id="edFile" type="file" multiple accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm" hidden>
       <div class="err" id="fErr" hidden></div>
-      <div class="foot"><button type="button" class="btn" id="fCancel">취소</button><button type="submit" class="btn primary" id="fSave">저장</button></div>
+      <div class="foot"><button type="button" class="btn" id="fCancel">취소</button><button type="submit" class="btn primary" id="fSave" title="저장 (Ctrl+S)">저장</button></div>
     </form></div>`;
   edPh=null; edAfter=null;
   sc.hidden=false; drawEd();
@@ -4553,7 +4565,7 @@ function openCareerForm(){
       <button type="button" class="btn" id="cAdd">+ 경력 추가</button>
       <small style="color:var(--muted);font-size:11.5px">위에 있는 것부터 보여요. 최근 경력을 맨 위에 두세요.</small>
       <div class="err" id="fErr" hidden></div>
-      <div class="foot"><button type="button" class="btn" id="fCancel">취소</button><button type="submit" class="btn primary" id="fSave">저장</button></div>
+      <div class="foot"><button type="button" class="btn" id="fCancel">취소</button><button type="submit" class="btn primary" id="fSave" title="저장 (Ctrl+S)">저장</button></div>
     </form></div>`;
   sc.hidden=false; draw();
   $("#fClose").onclick=$("#fCancel").onclick=closeForm;
