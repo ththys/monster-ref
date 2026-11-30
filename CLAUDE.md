@@ -1,9 +1,9 @@
 # 레퍼런스 아카이브 — 인수인계 (Claude Code용)
 
-게임 **전투 기획자**가 쓰는 개인 레퍼런스 아카이브입니다. 몬스터·PC·게임 시스템 레퍼런스를 태그로 묶어 빠르게 훑고, 시스템이 어떻게 확장되는지 구조로 봅니다. 로그인하지 않은 방문자에게는 자기소개서 페이지가 보입니다.
+개인 레퍼런스 아카이브입니다. 몬스터·PC·게임 시스템 레퍼런스를 태그로 묶어 빠르게 훑고, 시스템이 어떻게 확장되는지 구조로 봅니다. 로그인하지 않은 방문자에게는 자기소개서 페이지가 보입니다.
 
 - 사이트: https://ththys.github.io/monster-ref/ (GitHub Pages, `main` 브랜치 루트)
-- 저장소: https://github.com/ththys/monster-ref (**공개 저장소** — 이메일 등 개인정보를 커밋하지 말 것)
+- 저장소: https://github.com/ththys/monster-ref (**공개 저장소** — 이메일·이름·직장·직업 등 개인을 알 수 있는 정보를 커밋하지 말 것)
 - Firebase 프로젝트: `monster-ref` · Cloudinary cloud: `evqhgyll` (preset `monster_ref`, Unsigned)
 - 사용자는 한국어로 짧게 요청합니다. 답도 쉬운 한국어로, 기술 용어 없이.
 
@@ -23,7 +23,7 @@
 ## 2. 동작 구조
 
 - **저장 모드 2가지**: `config.js`에 Firebase가 있으면 클라우드(Firestore + Auth), 없으면 "이 브라우저에만 저장"(localStorage). 테스트는 후자로 돌립니다.
-- **로그인**: 관리자 로그인 창에서 구글 또는 이메일·비밀번호(회사망은 구글 로그인이 막혀 이메일 로그인 사용). 권한은 Firestore 규칙의 이메일 목록이 결정.
+- **로그인**: 관리자 로그인 창에서 구글 또는 이메일·비밀번호(구글 로그인이 막힌 환경에서는 이메일 로그인 사용). 권한은 Firestore 규칙의 이메일 목록이 결정.
 - **화면 분리**: 로그인 안 함 → 방문자 화면(자기소개서, 포트폴리오는 내용 있을 때만). 관리자 → 아카이브. 관리자가 아닌 계정은 자동 로그아웃.
 - **이미지·영상**: Cloudinary Unsigned 업로드. 이미지 10MB / 영상 100MB. 표시는 640px 한 가지 크기 MP4로(변환 크레딧 절약). 10MB 넘는 움짤과 **모든 움직이는 WEBP**는 브라우저에서 영상으로 바꿔 업로드(Cloudinary가 WEBP 애니메이션을 앞부분만 남기는 문제 회피, WEBP 원본은 `media.orig`로 함께 저장). 이미 이미지로 올라간 움직이는 WEBP는 변환 없이 원본 URL로 표시.
 
@@ -32,7 +32,8 @@
 | 위치 | 내용 |
 |---|---|
 | `monsters/{id}` | 레퍼런스 전부. `kind`: 없음=몬스터, `"pc"`, `"system"`, `"game"`, `"idea"`, `"def"`(예전 공통 메모) — **규칙을 바꾸지 않으려고 한 컬렉션에 몰아넣음** |
-| `site/profile` | 이름·연락처·`aboutBlocks`(자기소개서)·`portBlocks`(포트폴리오)·`archiveSort`(기본 정렬). 누구나 읽기 |
+| `site/profile` | **누구나 읽기(로그인 없이 공개 API로도)** — 방문자 화면에 보이는 칸만: 이름·한 줄 소개·소개·연락처·`workLayout`·`aboutBlocks`·`portBlocks`(+`about`,`portText`). 저장 시 `pickPub`으로 걸러냄 |
+| `monsters/_prefs` | 관리자만 — 공개하면 안 되는 설정(`careers` 경력기술서, `archiveSort`, `tlOrder` 등). `saveProfile`이 자동으로 나눠 저장, 화면에선 `profile`로 합쳐 씀. 레퍼런스 목록에서는 빠짐 |
 | `portfolio/{id}` | 예전 "작업물 카드" 기능용. 지금 화면에서는 안 씀 |
 
 몬스터/PC 필드: `game, version, name, nameEn, hooks[], theme[], levels[], looks[], weapons[], systems[{name,label,note}], pcs[{name,label,note}], guide(공략), link, image|media, order, createdAt, updatedAt`
@@ -96,7 +97,7 @@ localStorage 키: `monster-ref-v1`(로컬 모드 데이터), `-defs`, `-profile`
 
 ## 6. 작업 히스토리 (2026-11-04 ~ 11-09)
 
-1. **시작 (11-04)**: claude.ai 아티팩트로 몬스터 레퍼런스 표(태그 필터, 호버 공략 창) → 어디서든 쓰려고 GitHub Pages 단일 파일로 이전 → Firebase(동기화) + 구글 로그인 → 이메일 로그인 추가(회사망)
+1. **시작 (11-04)**: claude.ai 아티팩트로 몬스터 레퍼런스 표(태그 필터, 호버 공략 창) → 어디서든 쓰려고 GitHub Pages 단일 파일로 이전 → Firebase(동기화) + 구글 로그인 → 이메일 로그인 추가
 2. **아카이브 확장 (11-05)**: 탭→왼쪽 메뉴, 자동완성, 복사·복제, 버전·레벨 테마·후킹 이미지(키워드), 영문 이름, PC 레퍼런스, 정렬(직접 순서 포함), 공통 시스템 메모·영문명, 공략 칸, 패치 타임라인(컨텐츠: 몬스터+대응 / 아래 전투 확장 시스템)
 3. **방문자 화면 (11-05)**: 구글 슬라이드 → 카드형 포트폴리오 → 최종: 직접 쓰는 자기소개서(글·움짤 블록), 기타 메뉴에 포트폴리오 페이지
 4. **입력 편의 (11-06)**: 칩 선택(거절됨) → 게임 이름만 드롭다운

@@ -3986,7 +3986,57 @@ async function uploadInline(file){
     formImage=await shrink(file); $("#f_imgurl").value=""; setThumb();
   }catch(ex){ setThumb(); err.hidden=false; err.textContent="이미지를 읽지 못했어요. PNG·JPG·GIF·WEBP 파일인지 확인해 주세요"; }
 }
+/* 올리기 전에 사진 속 촬영 정보(EXIF: 위치·기기·시각, XMP)를 지움. 화질은 그대로(파일에서 그 부분만 잘라 냄).
+   JPEG가 회전 정보(방향)를 쓰고 있으면 방향을 적용해 다시 저장(품질 0.95). PNG·WEBP도 같은 정보 칸만 지움 */
+async function stripMeta(blob){
+  try{
+    const ty=(blob.type||"").toLowerCase(); if(!/^image\/(jpeg|jpg|png|webp)$/.test(ty)) return blob;
+    const buf=new Uint8Array(await blob.arrayBuffer()), name=blob.name;
+    const out=b=>{ const f=new Blob([b],{type:ty}); try{ Object.defineProperty(f,"name",{value:name}); }catch{} return f; };
+    const str=(a,i,n)=>String.fromCharCode(...a.subarray(i,i+n));
+    if(ty.includes("jp")){
+      if(buf[0]!==0xFF||buf[1]!==0xD8) return blob;
+      const parts=[buf.subarray(0,2)]; let i=2, orient=1;
+      while(i+4<=buf.length && buf[i]===0xFF){
+        const m=buf[i+1]; if(m===0xDA||m===0xD9){ parts.push(buf.subarray(i)); break; }
+        const len=(buf[i+2]<<8)|buf[i+3]; const seg=buf.subarray(i,i+2+len);
+        const isExif=m===0xE1 && str(buf,i+4,4)==="Exif", isXmp=m===0xE1 && str(buf,i+4,4)==="http";
+        if(isExif){ /* 방향 값만 읽어 둠 */
+          const t=i+10, le=str(buf,t,2)==="II", u16=o=>le?buf[o]|(buf[o+1]<<8):(buf[o]<<8)|buf[o+1], u32=o=>le?(buf[o]|(buf[o+1]<<8)|(buf[o+2]<<16)|(buf[o+3]<<24))>>>0:((buf[o]<<24)|(buf[o+1]<<16)|(buf[o+2]<<8)|buf[o+3])>>>0;
+          const ifd=t+u32(t+4), n=u16(ifd); for(let k=0;k<n;k++){ const e=ifd+2+k*12; if(u16(e)===0x0112){ orient=u16(e+8); break; } } }
+        if(!(isExif||isXmp||m===0xED /* 포토샵 정보 */)) parts.push(seg);
+        i+=2+len;
+      }
+      if(orient>1 && orient<=8 && window.createImageBitmap){
+        const bm=await createImageBitmap(blob,{imageOrientation:"from-image"}), c=document.createElement("canvas"); c.width=bm.width; c.height=bm.height;
+        c.getContext("2d").drawImage(bm,0,0); const b2=await new Promise(r=>c.toBlob(r,"image/jpeg",0.95)); return b2?out(b2):blob;
+      }
+      const tot=parts.reduce((a,p)=>a+p.length,0), o=new Uint8Array(tot); let k=0; parts.forEach(p=>{ o.set(p,k); k+=p.length; }); return out(o);
+    }
+    if(ty.includes("png")){
+      if(str(buf,1,3)!=="PNG") return blob;
+      const parts=[buf.subarray(0,8)]; let i=8;
+      while(i+12<=buf.length){ const len=((buf[i]<<24)|(buf[i+1]<<16)|(buf[i+2]<<8)|buf[i+3])>>>0, type=str(buf,i+4,4), end=i+12+len;
+        if(!["eXIf","tEXt","iTXt","zTXt","tIME"].includes(type)) parts.push(buf.subarray(i,end)); i=end; if(type==="IEND") break; }
+      const tot=parts.reduce((a,p)=>a+p.length,0), o=new Uint8Array(tot); let k=0; parts.forEach(p=>{ o.set(p,k); k+=p.length; }); return out(o);
+    }
+    if(ty.includes("webp")){
+      if(str(buf,0,4)!=="RIFF"||str(buf,8,4)!=="WEBP") return blob;
+      const parts=[]; let i=12, vp8x=-1;
+      while(i+8<=buf.length){ const type=str(buf,i,4), len=(buf[i+4]|(buf[i+5]<<8)|(buf[i+6]<<16)|(buf[i+7]<<24))>>>0, end=i+8+len+(len&1);
+        if(type!=="EXIF"&&type!=="XMP "){ if(type==="VP8X") vp8x=parts.reduce((a,p)=>a+p.length,12); parts.push(buf.subarray(i,end)); } i=end; }
+      const tot=12+parts.reduce((a,p)=>a+p.length,0), o=new Uint8Array(tot); o.set(buf.subarray(0,12)); let k=12; parts.forEach(p=>{ o.set(p,k); k+=p.length; });
+      const sz=tot-8; o[4]=sz&255; o[5]=(sz>>8)&255; o[6]=(sz>>16)&255; o[7]=(sz>>24)&255;
+      if(vp8x>=0) o[vp8x+8]&=~0x0C; /* EXIF·XMP 있음 표시 끄기 */
+      return out(o);
+    }
+  }catch{}
+  return blob;
+}
 function cloudUpload(t, blob, rt, onp){
+  return stripMeta(blob).then(b=>cloudSend(t, b, rt, onp));
+}
+function cloudSend(t, blob, rt, onp){
   return new Promise((res,rej)=>{
     const fd=new FormData(); fd.append("file", blob, blob.name||"upload"); fd.append("upload_preset", t.uploadPreset);
     const x=new XMLHttpRequest();
@@ -4134,6 +4184,22 @@ function confirmDelete(id){
    포트폴리오: 방문자에게 보이는 작업물 (Firestore "portfolio", 소개는 "site/profile")
    ===================================================================== */
 let works=[], profile={}, worksLoaded=false, pubTag="", previewing=false;
+/* 공개 문서(site/profile)에는 방문자 화면에 실제로 보이는 칸만 둔다. 나머지(경력기술서·정렬·패치 칸 순서 등)는
+   관리자만 읽는 monsters/_prefs 에 저장 — 방문자가 공개 API로 읽어도 안 보이게 */
+const PUB_KEYS=["name","headline","intro","contacts","workLayout","aboutBlocks","about","portBlocks","portText","updatedAt"];
+const PREFS_ID="_prefs";
+let pubProf={}, priv={}, privLoaded=false, pubLoaded=false, privMigrating=false;
+const pickPub=o=>Object.fromEntries(Object.entries(o||{}).filter(([k])=>PUB_KEYS.includes(k)));
+const pickPriv=o=>Object.fromEntries(Object.entries(o||{}).filter(([k])=>!PUB_KEYS.includes(k)));
+function mergeProfile(){
+  if(mode!=="cloud") return;
+  profile={...pubProf, ...(canEdit()?priv:{})};
+  /* 예전에 공개 문서에 섞여 들어간 비공개 칸을 한 번 옮김 */
+  if(canEdit() && privLoaded && pubLoaded && !privMigrating && Object.keys(pickPriv(pubProf)).length){
+    privMigrating=true;
+    wstore.saveProfile({...pubProf, ...priv}).catch(()=>{}).finally(()=>{ privMigrating=false; });
+  }
+}
 const WORK_KEY="monster-ref-works", PROF_KEY="monster-ref-profile";
 const sortWorks=a=>a.sort((x,y)=>((x.order??0)-(y.order??0))||((y.createdAt||0)-(x.createdAt||0)));
 const COLW=()=>fs.collection("portfolio"), PROF=()=>fs.collection("site").doc("profile");
@@ -4146,7 +4212,11 @@ const wstore={
   async set(id,data){ if(mode==="cloud") return COLW().doc(id).set(clean(data)); works=sortWorks(works.filter(w=>w.id!==id).concat({...data,id})); persistLocalPort(); afterPort(); },
   async update(id,patch){ if(mode==="cloud") return COLW().doc(id).update(patch); works=sortWorks(works.map(w=>w.id===id?{...w,...patch}:w)); persistLocalPort(); afterPort(); },
   async remove(id){ if(mode==="cloud") return COLW().doc(id).delete(); works=works.filter(w=>w.id!==id); persistLocalPort(); afterPort(); },
-  async saveProfile(data){ if(mode==="cloud") return PROF().set(data); profile=data; persistLocalPort(); afterPort(); },
+  async saveProfile(data){
+    if(mode==="cloud"){ const pv=pickPriv(data);
+      await COL().doc(PREFS_ID).set({kind:"prefs", ...pv});
+      return PROF().set(pickPub(data)); }
+    profile=data; persistLocalPort(); afterPort(); },
 };
 let wUnsub=null, pUnsub=null;
 function startPortfolio(admin){
@@ -4156,7 +4226,7 @@ function startPortfolio(admin){
   wUnsub=q.onSnapshot(snap=>{ works=sortWorks(snap.docs.map(d=>({id:d.id,...d.data()}))); worksLoaded=true; afterPort(); openWorkFromHash(); },
                       ()=>{ works=[]; worksLoaded=true; afterPort(); });
   pUnsub=PROF().onSnapshot(d=>{
-    profile=(d.exists&&d.data())||{};
+    pubProf=(d.exists&&d.data())||{}; pubLoaded=true; mergeProfile();
     if(admin && profile.archiveSort && profile.archiveSort!==sortMode){ sortMode=profile.archiveSort; try{ localStorage.setItem(SORT_KEY,sortMode); }catch{} applySortUI(); render(); }
     afterPort();
   }, ()=>{});
@@ -4872,7 +4942,9 @@ function startData(){
   const timer=setTimeout(()=>{ if(!loaded){ showArchive(); $("#state").innerHTML="<strong>클라우드 응답이 늦어요</strong><span>인터넷 연결을 확인해 주세요.</span>"; } },10000);
   unsub=COL().onSnapshot(snap=>{
     clearTimeout(timer); loaded=true;
-    const all=snap.docs.map(d=>({id:d.id,...d.data()})), sp=splitTrash(all), docs=sp.live;
+    const raw=snap.docs.map(d=>({id:d.id,...d.data()})), pd=raw.find(d=>d.id===PREFS_ID);
+    priv=pd?(({id,kind,...r})=>r)(pd):{}; privLoaded=true; mergeProfile();
+    const all=raw.filter(d=>d.id!==PREFS_ID), sp=splitTrash(all), docs=sp.live;
     trash=sp.tr.filter(d=>d.kind!=="def");
     if(sp.old.length && canEdit()) sp.old.forEach(d=>COL().doc(d.id).delete().catch(()=>{}));
     defs=new Map(docs.filter(d=>d.kind==="def").map(d=>[defKey(d.refKind,d.cat,d.name),d]));
