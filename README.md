@@ -110,3 +110,5 @@ PC든 폰이든 어느 기기에서 열어도 같은 데이터가 보이고, GIF
   다만 Cloudinary Unsigned 업로드는 설정을 아는 사람이 파일을 올릴 수는 있어서, 저장소를 Private으로 두거나(Pages는 유료 플랜 필요) 가끔 Cloudinary 미디어 목록을 확인하세요.
 - 저장소가 Public이면 `config.js`에 적은 이메일도 공개됩니다. 원치 않으면 `editors`를 비워 두세요(규칙의 이메일만으로도 수정은 막힙니다).
 - `config.js`를 비워 두면 클라우드 없이 그 브라우저에만 저장되는 모드로 열립니다.
+
+> 이어받는 사람(또는 Claude Code)은 [CLAUDE.md](CLAUDE.md)와 [HANDOFF.md](HANDOFF.md)를 먼저 읽으세요.

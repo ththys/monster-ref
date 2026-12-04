@@ -1,131 +1,121 @@
-# 레퍼런스 아카이브 — 인수인계 (Claude Code용)
+# 레퍼런스 아카이브 (Claude Code용)
 
-개인 레퍼런스 아카이브입니다. 몬스터·PC·게임 시스템 레퍼런스를 태그로 묶어 빠르게 훑고, 시스템이 어떻게 확장되는지 구조로 봅니다. 로그인하지 않은 방문자에게는 자기소개서 페이지가 보입니다.
+개인 레퍼런스 아카이브. 게임의 몬스터·PC·전투 시스템 레퍼런스를 태그로 묶어 훑고, 시스템 확장 구조·패치 타임라인·게임 정리 글·아이디어 보드로 봅니다. 로그인 안 한 방문자에게는 자기소개서 페이지가 보입니다.
 
-- 사이트: https://ththys.github.io/monster-ref/ (GitHub Pages, `main` 브랜치 루트)
-- 저장소: https://github.com/ththys/monster-ref (**공개 저장소** — 이메일·이름·직장·직업 등 개인을 알 수 있는 정보를 커밋하지 말 것)
-- Firebase 프로젝트: `monster-ref` · Cloudinary cloud: `evqhgyll` (preset `monster_ref`, Unsigned)
-- 사용자는 한국어로 짧게 요청합니다. 답도 쉬운 한국어로, 기술 용어 없이.
+- 사이트: https://ththys.github.io/monster-ref/ (GitHub Pages, `main` 루트, `.nojekyll`)
+- 저장소: https://github.com/ththys/monster-ref — **공개**. 이메일·이름·직장·직업 등 개인을 알 수 있는 정보를 커밋하지 말 것 (관리자 이메일은 Firebase 콘솔에만)
+- Firebase 프로젝트 `monster-ref` (Firestore + Auth) · Cloudinary cloud `evqhgyll`, preset `monster_ref`(Unsigned)
+- 같은 Firebase 프로젝트를 **디자인 위키**(별도 저장소 `ththys/design-wiki`, 다른 세션이 관리)가 같이 씀 → 이 저장소에서 위키는 건드리지 않음. 단 **Firestore 규칙은 한 파일**이라 위키 부분을 지우면 안 됨
 
----
+## 사용자와 소통
 
-## 1. 파일 구조
+- 한국어로 짧게 요청함. 답은 **쉬운 한국어, 기술 용어 없이**. 작업 끝나면 바뀐 점을 쉬운 말로 + **Ctrl+Shift+R 강력 새로고침** 안내 (폰은 주소 끝 `?v=숫자`)
+- 콘솔(Firebase·Cloudinary)에서 사용자가 해야 하는 일은 **붙여 넣을 내용을 통째로** 준다. 규칙은 일부가 아니라 **전체 파일**로 ("일부만 끼워 넣기 못 하겠다"고 한 적 있음)
+- **인수인계 문서(CLAUDE.md·HANDOFF.md)는 사용자가 요청할 때만** 고친다
+
+## 실행·테스트·배포
+
+1. `git pull` → `index.html` 수정 (빌드 없음)
+2. 문법: `node -e "const s=require('fs').readFileSync('index.html','utf8');[...s.matchAll(/<script>([\s\S]*?)<\/script>/g)].forEach(x=>new Function(x[1]));console.log('ok')"`
+3. 테스트: `python tests/smoke_test.py` (Playwright, 로컬 저장 모드, 약 75개 항목, 마지막 줄 `OK`, 4~6분). **새 기능은 확인 항목을 추가**
+4. 커밋 메시지: 한국어 한 줄
+5. `git push` → 배포 확인: `gh api "repos/ththys/monster-ref/actions/runs?per_page=1" --jq '.workflow_runs[0]|.head_sha+" "+.status+" "+(.conclusion//"")'` (HEAD 해시가 completed success일 때까지. 가끔 대기열에 오래 걸리면 새 커밋을 올리면 풀림)
+6. 로컬로 보기: 빈 `config.js`(`window.REF_CONFIG={}`)를 둔 폴더에 `index.html`을 복사해 `python -m http.server` → 브라우저 저장 모드
+
+## 파일
 
 | 파일 | 내용 |
 |---|---|
-| `index.html` | **앱 전체** (약 3,000줄, HTML+CSS+JS 한 파일, 빌드 없음). 외부 로드는 Google Fonts, Firebase compat SDK 10.12.2(gstatic), JSZip 3.10.1(cdnjs, 백업 때만) |
-| `config.js` | `window.REF_CONFIG` — firebase 설정, cloudinary 계정 목록(새 업로드는 **마지막** 계정), 방문자 화면 제목, editors(비워 둠) |
-| `firestore.rules` | 규칙 **견본** (실제 규칙은 Firebase 콘솔에 사용자가 붙여 넣음, 관리자 이메일 2개는 콘솔에만 있음) |
-| `README.md` | 처음 설정 순서 (일부 내용이 예전 기준 — 아래 검수 목록 참고) |
-| `tests/smoke_test.py` | Playwright 스모크 테스트 (브라우저 저장 모드, 42개 항목) |
-| `.nojekyll` | Pages가 Jekyll 처리하지 않게 |
+| `index.html` | 앱 전체 (약 5,000줄, HTML+CSS+JS). 외부: Google Fonts, Firebase compat SDK 10.12.2(gstatic), JSZip 3.10.1(백업 때만) |
+| `config.js` | `window.REF_CONFIG` — firebase 웹 설정(공개돼도 되는 값), `cloudinary[]`(새 업로드는 **마지막** 계정), `portfolio.title`, `editors`(비워 둠) |
+| `firestore.rules` | 규칙 **견본** (아카이브+위키 전체, 관리자 이메일은 자리표시자). 실제는 콘솔 |
+| `tests/smoke_test.py` | 스모크 테스트 |
+| `README.md` | 처음 설정 순서 (예전 화면 기준, 오래됨) |
 
-## 2. 동작 구조
+## 동작 구조
 
-- **저장 모드 2가지**: `config.js`에 Firebase가 있으면 클라우드(Firestore + Auth), 없으면 "이 브라우저에만 저장"(localStorage). 테스트는 후자로 돌립니다.
-- **로그인**: 관리자 로그인 창에서 구글 또는 이메일·비밀번호(구글 로그인이 막힌 환경에서는 이메일 로그인 사용). 권한은 Firestore 규칙의 이메일 목록이 결정.
-- **화면 분리**: 로그인 안 함 → 방문자 화면(자기소개서, 포트폴리오는 내용 있을 때만). 관리자 → 아카이브. 관리자가 아닌 계정은 자동 로그아웃.
-- **이미지·영상**: Cloudinary Unsigned 업로드. 이미지 10MB / 영상 100MB. 표시는 640px 한 가지 크기 MP4로(변환 크레딧 절약). 10MB 넘는 움짤과 **모든 움직이는 WEBP**는 브라우저에서 영상으로 바꿔 업로드(Cloudinary가 WEBP 애니메이션을 앞부분만 남기는 문제 회피, WEBP 원본은 `media.orig`로 함께 저장). 이미 이미지로 올라간 움직이는 WEBP는 변환 없이 원본 URL로 표시.
+- **저장 모드**: `config.js`에 Firebase 있으면 클라우드, 없으면 localStorage(`monster-ref-v1`). 테스트는 로컬 모드. `store` 객체(update/set/add/remove/restore/purge/bulk)가 두 모드를 감쌈
+- **로그인**: 관리자 로그인 창에서 구글 또는 이메일·비밀번호. 권한은 규칙의 `isAdmin()` 이메일 목록. 관리자가 아니면 자동 로그아웃
+- **화면 분리**: 로그인 안 함 → 방문자 화면(자기소개서 + 내용 있을 때만 포트폴리오). 관리자 → 아카이브
+- **이미지·영상**: Cloudinary Unsigned 업로드(`cloudUpload` 한 곳). 이미지 10MB / 영상 100MB. **올리기 전 `stripMeta`가 사진의 촬영 정보(EXIF·XMP·PNG 텍스트, 위치 포함)를 지움**(회전 정보가 있는 JPEG만 다시 저장). 카드·목록은 640px 변환본(크레딧 절약), **크게 볼 때는 원본 파일**(`mediaHTML(m,w,true)` → `fullMedia`/`u.orig`). 10MB 넘는 움짤·모든 움직이는 WEBP는 브라우저에서 MP4로 바꿔 올림(WEBP 원본은 `media.orig`)
+- **휴지통**: 삭제 = `deletedAt` 표시(`store.remove`). 4주(`TRASH_DAYS=28`) 보관, 지나면 열 때 자동 완전 삭제. `#trash`에서 되살리기·완전 삭제
+- **Ctrl+S**: 열려 있는 입력 창(`#scrim form`)을 저장. 창이 없으면 브라우저 "페이지 저장"만 막음
+- **다크/라이트**: 상단 버튼, `monster-ref-theme`
+- 바깥(어두운 배경)에서 마우스를 **놓기만** 하면 창이 안 닫힘(누른 곳이 배경일 때만 닫힘)
 
 ### Firestore 데이터
 
 | 위치 | 내용 |
 |---|---|
-| `monsters/{id}` | 레퍼런스 전부. `kind`: 없음=몬스터, `"pc"`, `"system"`, `"game"`, `"idea"`, `"def"`(예전 공통 메모) — **규칙을 바꾸지 않으려고 한 컬렉션에 몰아넣음** |
-| `site/profile` | **누구나 읽기(로그인 없이 공개 API로도)** — 방문자 화면에 보이는 칸만: 이름·한 줄 소개·소개·연락처·`workLayout`·`aboutBlocks`·`portBlocks`(+`about`,`portText`). 저장 시 `pickPub`으로 걸러냄 |
-| `monsters/_prefs` | 관리자만 — 공개하면 안 되는 설정(`careers` 경력기술서, `archiveSort`, `tlOrder` 등). `saveProfile`이 자동으로 나눠 저장, 화면에선 `profile`로 합쳐 씀. 레퍼런스 목록에서는 빠짐 |
-| `portfolio/{id}` | 예전 "작업물 카드" 기능용. 지금 화면에서는 안 씀 |
+| `monsters/{id}` | 레퍼런스 전부. `kind`: 없음=몬스터, `pc`, `system`, `game`, `idea`, `term`(용어집), `def`(예전 공통 메모, 화면엔 안 보임). 삭제하면 `deletedAt`. **규칙을 안 바꾸려고 한 컬렉션에 몰아넣음** |
+| `monsters/_prefs` | `kind:"prefs"` — **관리자만 보는 설정**: `careers`(경력기술서), `archiveSort`, `tlOrder`(패치 칸 순서) 등. 스냅숏에서 빼서 `priv`로 |
+| `site/profile` | **로그인 없이 공개 API로도 누구나 읽힘** → 방문자 화면에 보이는 칸만(`PUB_KEYS`: name, headline, intro, contacts, workLayout, aboutBlocks, about, portBlocks, portText, updatedAt). `saveProfile`이 공개/비공개를 자동으로 나눠 저장, 화면에선 `profile`로 합쳐 씀 |
+| `portfolio/{id}` | 예전 작업물 카드. 지금 화면에선 안 씀 |
 
-몬스터/PC 필드: `game, version, name, nameEn, hooks[], theme[], levels[], looks[], weapons[], systems[{name,label,note}], pcs[{name,label,note}], guide(공략), link, image|media, order, createdAt, updatedAt`
-시스템 필드: `kind:"system", game, name, nameEn, media, cats[](분류, 기본 시스템만), keywords[], parents[](부모 시스템 이름, **같은 게임 안**), ext(확장 포인트), similar[], guide(설명), link, variants[{src(출처), diff(무엇이 다른지), image|media}](연출 변형)`
-게임 정리 필드: `kind:"game", game(=name, **게임마다 하나**), oneLine(한 줄 소감), html(본문, `gwSanitize`로 정리한 HTML — 사진은 `<figure class="gimg sz-s|m|l" data-media|data-image>` 로 저장하고 보여 줄 때 `gwFill`로 채움), blocks[](예전 형식, 읽기만), guide(본문 글자만 — 검색·@언급용), keywords[], link, mentions[](글 속 @시스템 이름), image|media`
-아이디어 필드: `kind:"idea", type:"pattern"(개별 패턴)|"image"(이미지), name(제목, 없어도 됨), game(없어도 됨), keywords[], link, guide(메모), image|media`
-`media`: `{cloud, rt:"image"|"video", id, fmt, anim, bytes, orig?}`
+필드 (요약)
+- 몬스터: `game, version, name, nameEn, hooks[], theme[], levels[], looks[], weapons[], systems[{name,label,note}], pcs[{name,label,note}](대응 PC 도구), guide, link, image|media, order, createdAt, updatedAt`
+- PC: 몬스터와 같은 틀 + `roles[]`(역할), `styles[]`(전투 방식), `traits[]`(특징, 용어집과 연결). 화면 이름: `hooks`=**핵심 이미지**, `theme`=**컨셉**, `guide`=**운용**, `pcs`=**대응 몬스터**. **외형(looks) 칸 없음**(불러올 때 theme로 합침). `levels`는 예전 데이터가 있을 때만 보임
+- 시스템: `kind:"system", game, name, nameEn, cats[], keywords[], parents[](같은 게임), ext, similar[], guide, link, variants[{src,diff,image|media}](연출 변형), solo(연출 비교에 넣기), gallery[](여러 장), media`
+- 게임 정리: `kind:"game", game, oneLine, html(gwSanitize), guide(본문 글자), keywords[], mentions[], link, image|media`
+- 아이디어: `kind:"idea", type:"pattern"|"image", name, game, keywords[], html(블로그 본문), guide, gallery[](예전), link, image|media`
+- 용어: `kind:"term", name(표준 용어), aliases[{word, game, rel:"same"|"similar"}], note`
+- `media`: `{cloud, rt:"image"|"video", id, fmt, anim, bytes, orig?}`
+- 글쓰기 본문 그림: `<figure class="gimg sz-xs|s|m|l" data-w="퍼센트"? data-media|data-image>` — `gwFill`로 채움, `data-w`(끌어서 정한 너비)가 있으면 그 값, 작은 그림은 옆으로 나란히(float)
 
-localStorage 키: `monster-ref-v1`(로컬 모드 데이터), `-defs`, `-profile`, `-works`, `-sort`, `-sysgroup`, `-nav-open`(펼쳐 둔 메뉴 묶음)
+localStorage: `monster-ref-v1`, `-defs`, `-profile`, `-works`, `-sort`, `-sysgroup`, `-sologroup`, `-nav-open`, `-theme`, `-tlshow`, `-tlview`, `-tlorder`, `monster-ref-draft:<id>`(글쓰기 임시 저장)
 
-## 3. 화면 (주소 `#해시`)
+## 화면 (주소 `#해시`)
 
-| 해시 | 화면 |
+| 해시 | 화면 (사용자가 부르는 이름) |
 |---|---|
-| `#home` (주소만 치면 여기) | 홈 — 종류별 개수(누르면 이동), **전체 검색**(모든 종류 한 번에, 종류별로 묶어 보여 주고 누르면 바로 열림), 최근 추가·수정 12개, 아이디어 이미지 무작위 8장(영감, 다른 것 보기) |
-| `#monsters` `#systems` `#pcs` `#timeline` | 몬스터 표 / 전투 확장 시스템별 / 대응 PC 도구별 / 패치 타임라인(간트) |
-| `#pc` `#pc-systems` `#pc-counters` `#pc-timeline` | PC 레퍼런스 (마지막 칸 이름은 "대응 몬스터") |
-| `#sysref` | 시스템 표 (메뉴·표 머리 이름은 "시스템 및 확장") (하위 시스템 묶기 기본 켜짐, 접힘) |
-| `#sysref-games` / `#sysref-cats` | 게임별(게임 → 분류) / 분류별. 기본 시스템만, 하위는 부모 안에 접힘 |
-| `#sysref-tree` | 확장 구조 — **게임 하나씩**, 기본 → 1차 → 2차 확장, 계열 강조. 관리자: **우클릭 메뉴**(확장 추가·설명·편집·계열만 보기·기본으로 빼기·삭제, 빈 곳=기본 시스템 추가), **끌어 놓기로 부모 바꾸기**(상자 위=그 아래로, Shift=부모 추가, 빈 곳=기본, 자기 하위로는 막힘, 알림에서 되돌리기). "관계 없는 시스템" 칩도 끌기 가능. 톺아보기에서는 끌기 없음 |
-| `#sysref-all` | 톺아보기 — 모든 게임을 이름으로 합쳐서 (가끔 쓰는 용도) |
-| `#games` | 게임 정리 — **한 장에 이어 쓰는 글쓰기 화면**(네이버 블로그·옵시디언 느낌, `openGameForm`): 도구 막대(본문/제목/소제목, 굵게 등, 목록·인용·구분선·링크, 사진 넣기, @시스템), `## `·`- `·`1. `·`> ` 치고 띄우면 바로 서식, 사진·움짤(jpg·png·gif·webp·mp4)은 붙여 넣기·끌어 놓기·버튼으로 **커서 자리**에(끌어 놓으면 놓은 자리), 다른 웹 페이지 그림을 끌어 오면 받아서 올리고 막히면 주소로 넣음(`addRemote`), 사진을 누르면 크기(작게/중간/크게)·위아래·삭제, 4초마다 **임시 저장**(`monster-ref-draft:<id>`), 저장 안 한 채 닫으면 묻기(`closeGuard`), Ctrl+S 저장, 바깥 눌러도 안 닫힘. @언급은 글 칸(`wireMentionCE`)과 한 줄 소감(`wireMention`) 둘 다, 한글 입력 조합 중 Enter도 처리. 보기는 큰 대표 사진 + 제목 + 한 줄 소감 + 본문 글 형식(`openGameNote`). 게임마다 카드(대표 이미지·한 줄 소감·키워드·레퍼런스 개수). 정리가 없는 게임(다른 레퍼런스에 쓰인 게임)은 점선 카드로, 누르면 바로 쓰기. 글에서 `@`를 치면 **같은 게임의 시스템**을 골라 넣음(`wireMention`), 다 쓴 뒤에는 "시스템 한 번에 연결"/"시스템 다시 연결"로 글 속 시스템 이름에 @를 붙임(`linkAll`). 언급한 시스템에 마우스를 올리면 정보 카드(`.mcard`), 누르면 시스템 레퍼런스로. "이 게임의 레퍼런스" 버튼은 그 게임으로 걸러서 이동 |
-| `#ideas` `#ideas-pattern` `#ideas-image` | 아이디어 보드 — 전반적인 연출·느낌을 살릴 큰 이미지 모음(벽돌 쌓기 배치). 분류는 **개별 패턴 / 이미지** 두 가지. 카드를 누르면 어두운 큰 화면(← → 로 넘기기, 메모·편집·삭제). 관리자는 파일을 화면 위로 끌어 놓으면 바로 카드 생성(지금 보는 분류로) |
-| (왼쪽 메뉴) | 묶음(몬스터·PC·시스템·게임·아이디어·기타)마다 **기본 접힘**, 지금 보는 화면의 묶음만 자동으로 펼침, 직접 펼친 묶음은 기억(`syncNav`) |
-| `#portfolio` `#works` | 기타(왼쪽 메뉴, 기본 접힘): 자기소개서 / 포트폴리오 편집 (글·이미지 블록 편집기) |
+| `#home` (기본) | 홈 — 종류별 개수, 전체 검색, 최근 12개, 아이디어 무작위, 이미지 저장 공간 |
+| `#monsters` `#systems` `#pcs` | 몬스터 표 / 전투 확장 시스템별 / 대응 PC 도구별 |
+| `#pc` `#pc-systems` `#pc-counters` | PC 레퍼런스 |
+| `#patches` | **패치 타임라인** (게임 메뉴, 예전 `#timeline`·`#pc-timeline`은 여기로). 게임 하나 골라 몬스터·PC·전투 확장 시스템·대응 PC 도구를 한 화면에. 가로(간트, 기본: 몬스터 한 줄·PC 한 줄에 버전 칸마다 이름표) / 세로 표 전환. 칸 머리 끌어서 순서 바꾸기(게임마다 기억), 우클릭으로 그 버전에 몬스터·PC 추가, 이름표 우클릭(보기·편집·복제·삭제). PC 없는 게임은 PC 줄 숨김 |
+| `#sysref` | 시스템 및 확장 (표) |
+| `#sysref-games` `#sysref-cats` | 게임별 / 분류별 |
+| `#sysref-tree` | 확장 구조 (게임 하나씩, 우클릭·끌어 놓기 편집) |
+| `#sysref-all` | 톺아보기 (모든 게임 합쳐서) |
+| `#sysref-solo` | **연출 비교** (solo 표시한 시스템을 목록으로, 큰 화면에서 넘겨 보기, 최대 3개 나란히) |
+| `#games` | 게임 정리 (블로그식 글쓰기 `openGameForm`, 보기 `openGameNote`) |
+| `#ideas` `#ideas-pattern` `#ideas-image` | 아이디어 보드 (글이 있으면 블로그 글 보기, 사진 한 장뿐이면 큰 화면) |
+| `#terms` | 용어집 (게임마다 다른 말을 표준 용어로 묶기, 특징 칸에 올리면 표준 용어 카드) |
+| `#trash` | 휴지통 |
+| `#portfolio` `#works` | 자기소개서 / 포트폴리오 편집 |
 
-## 4. 사용자가 정한 규칙 (뒤집지 말 것)
+왼쪽 메뉴 묶음은 기본 접힘, 지금 화면 묶음만 펼침. 맨 위 제목 "레퍼런스 아카이브" = 홈.
 
-1. **시스템 확장은 같은 게임 안에서만** 이어진다. 부모 선택 목록도 같은 게임의 시스템만. 다른 게임과 합쳐 보는 건 `톺아보기`에서만.
-2. **시스템은 고유**: 시스템 이름·영문 이름은 **그냥 입력칸**(다른 시스템 이름을 불러오는 드롭다운·자동완성 없음). 같은 게임에 같은 이름이 있으면 경고하고 저장을 막음(`sysDup`). 이름·게임을 바꾸면 하위 시스템의 부모 이름도 같이 바뀜.
-3. **몬스터·PC ↔ 시스템 연동은 같은 게임끼리만** (`sysRefFor`는 게임까지 같아야 찾음, 몬스터·PC 창의 시스템 추천도 그 게임의 시스템만). **몬스터·PC의 전투 확장 시스템에는 메모를 따로 쓰지 않는다**. 같은 `게임+이름`의 시스템 레퍼런스 내용만 보여 주고, 없으면 "시스템 레퍼런스에 추가" 버튼. (대응 PC 도구는 아직 공통 메모 방식 유지)
-4. **기본 시스템 추가와 확장 시스템 추가는 다른 창**: `+ 레퍼런스 추가` = 기본(분류·키워드), 행의 `+ 확장` = 확장(부모·확장 포인트, **분류 없음**). 부모가 있으면 확장 창으로 편집.
-5. **하위 시스템은 기본 접힘**.
-6. 표 행에는 **편집 / 삭제**만 (시스템은 `+ 확장`도). **복사·복제는 편집 창 안에만**.
-7. 게임 이름은 **드롭다운**(모든 레퍼런스에서 쓴 게임 공유) + "새 게임 직접 입력". 다른 칸은 입력 + 자동완성. 칸 아래에 칩을 깔아 두는 방식은 사용자가 거절함.
-8. 시스템 레퍼런스에는 **버전 칸 없음**.
-11. **태그는 가나다순으로 보여 준다** (넣은 순서 아님). 불러올 때 `tagSort()`로 정렬 — 테마·후킹·레벨·외형·무기·분류·키워드·비슷한 시스템, 전투 확장 시스템·대응 도구(이름 기준). 부모 목록은 정렬 안 함.
-12. **연출 변형**: 규칙은 같고 보여 주는 것(이펙트·카메라·소리·모션)만 다르면 확장이 아니라 그 시스템의 `variants`에 기록한다. 규칙이 바뀌면 확장. 설명 창에 카드로, 구조도 상자에 "연출 N" 표시.
-9. 방문자 화면은 **직접 쓴 글+이미지**(구글 슬라이드 아님). 섹션은 자기소개서 하나 (+ 포트폴리오 내용 있을 때만).
-10. 무료로 운영: Firebase Spark, Cloudinary Free(월 25크레딧, 계정 추가로 확장), GitHub Pages.
+## 사용자가 정한 규칙 (뒤집지 말 것)
 
-## 5. 작업 방법
+1. **시스템 확장은 같은 게임 안에서만**. 다른 게임과 합쳐 보는 건 톺아보기에서만
+2. **시스템은 고유**: 이름·영문 이름은 그냥 입력칸(다른 시스템 이름 불러오기·자동완성 없음). 같은 게임·같은 이름이면 저장 막음(`sysDup`)
+3. **몬스터·PC ↔ 시스템 연동은 같은 게임끼리만**, 몬스터·PC의 전투 확장 시스템엔 메모를 따로 안 씀(시스템 레퍼런스 내용을 보여 줌)
+4. 기본 시스템 추가(`+ 레퍼런스 추가`, 분류·키워드)와 확장 추가(행의 `+ 확장`, 부모·확장 포인트, 분류 없음)는 **다른 창**
+5. 하위 시스템은 기본 접힘
+6. 표 행에는 편집/삭제만(시스템은 `+ 확장`도). 복사·복제는 편집 창 안에만
+7. 게임 이름은 드롭다운 + "새 게임 직접 입력". 다른 칸은 입력 + 자동완성. **칸 아래 칩 깔기는 거절됨**
+8. 시스템에는 버전 칸 없음
+9. 방문자 화면은 직접 쓴 글+이미지(구글 슬라이드 아님)
+10. **무료 운영** (Firebase Spark, Cloudinary Free, GitHub Pages)
+11. 태그는 **가나다순**(`tagSort`), 부모 목록은 정렬 안 함
+12. 연출만 다르면 확장이 아니라 `variants`(연출 변형)
+13. PC는 **외형 칸 없음**(컨셉에 같이), "공략"이 아니라 **운용**, "후킹 이미지"가 아니라 **핵심 이미지**
+14. 패치 타임라인은 **게임 기준으로 몬스터·PC를 같이**, **가로(간트) 기본**. 엔티티마다 한 줄씩 길게 늘어놓는 방식은 거절됨
+15. 영상 링크는 새 탭이 아니라 **화면 위 플레이어**로, 이미지 모서리 배지로(행이 안 늘어나게)
+16. 아이디어·게임 정리는 **블로그처럼 글·사진을 섞어 쭉 쓰기**. 사진 넘기기 방식은 거절됨. 사진 크기는 **끌어서** 조절
+17. 삭제는 **휴지통 4주 보관** 뒤 완전 삭제
+18. 공개 문서(`site/profile`)에는 **방문자 화면에 보이는 칸만**. 올리는 사진은 촬영 정보 지우기
+19. 크게 볼 때는 **원본 화질** (전송량 크레딧이 조금 더 드는 건 사용자가 알고 있음)
 
-1. `git pull` → `index.html` 수정
-2. 문법 확인: `node -e "const s=require('fs').readFileSync('index.html','utf8');[...s.matchAll(/<script>([\s\S]*?)<\/script>/g)].forEach(x=>new Function(x[1]));console.log('ok')"`
-3. `python tests/smoke_test.py` — 새 기능은 여기에 확인 항목을 추가
-4. 커밋 메시지는 한국어로 무엇이 바뀌었는지 한 줄
-5. `git push` 후 Pages 배포 완료 확인: `gh api repos/ththys/monster-ref/actions/runs?per_page=1 --jq '.workflow_runs[0]|.status+" "+(.conclusion//"")'` (가끔 대기열에 오래 걸림)
-6. 사용자에게: 바뀐 점을 쉬운 말로, 그리고 **Ctrl+Shift+R 강력 새로고침** 안내 (폰은 주소 끝에 `?v=숫자`)
-7. Firestore 규칙이나 Cloudinary 설정이 바뀌어야 하면 사용자가 콘솔에서 직접 해야 하므로 붙여 넣을 내용을 그대로 준다
+## 주의할 점
 
-### 실수했던 곳 (조심)
+- 새 CSS 클래스는 **검색 후** 사용 (`.car`·`.drop`·`.trbar` 충돌 전례)
+- 창에 없는 칸을 저장하면 값이 지워짐 → `tagsOr()/textOr()`, 없는 칸 읽기는 `fv(id)`
+- 템플릿 리터럴 안 조건부 칸 `${조건?`…`:``}` 경계 주의. 선언 전 변수 사용(TDZ)으로 저장이 조용히 실패한 적 있음 → 저장 실패 토스트면 콘솔부터
+- contenteditable: 사진 넣기 직전 `saveSel()`, @목록은 진짜 포커스가 떠났을 때만 닫기, 테스트에서 한글은 IME 흉내(`insert_text`)로
+- 스냅숏에서 `def`와 `_prefs`는 먼저 걸러 냄(`kindOf`가 몬스터로 보지 않게)
+- 스크립트 안 함수·변수는 페이지 전역에서 안 보임(테스트의 `pg.evaluate`로 직접 못 부름) → 화면·localStorage로 확인
+- 브라우저 `confirm()`은 막힐 수 있음 → 새 확인창은 화면 안 창으로
+- 크게 볼 때 원본을 쓰는 곳에서 `data:` URL·옛 이미지(`m.image`)도 계속 동작해야 함
 
-- 같은 이름의 CSS 클래스 충돌: 메뉴 화살표에 `.car`를 썼다가 경력 카드 `.car`와 겹침, 구조도 끌기 표시에 `.drop`을 썼다가 업로드 칸 `.drop`과 겹침 → 새 클래스는 검색 후 사용
-- `rowHTML`에서 변수를 선언 전에 써서 저장이 조용히 실패(TDZ) → 저장 실패 토스트가 뜨면 콘솔부터
-- 템플릿 리터럴 안에 폼 칸을 조건부로 넣을 때 `${조건?`…`:``}` 경계를 잘못 잘라 칸이 다른 분기로 들어감
-- 시스템 창에는 버전 칸이 없는데 `formSnapshot`이 `$("#f_version").value`를 읽어 **시스템 복제가 조용히 실패**했음 → 창마다 없는 칸은 `fv(id)`로 읽기
-- 창에 없는 칸을 저장하면 값이 지워짐 → `tagsOr()/textOr()`로 원래 값 유지
-- 글쓰기 화면(contenteditable): 선택 위치는 `selectionchange`가 늦게 올 수 있어 사진 넣기 직전에 `saveSel()`을 다시 부름 · 잠깐 포커스가 빠지는 경우가 있어 @목록은 정말 포커스가 떠났을 때만 닫음 · 테스트에서 한글은 `keyboard.type` 대신 IME 흉내(`Input.imeSetComposition`+`insertText`)로 입력
-- `kindOf()`는 `def`를 몬스터로 보지 않도록 스냅숏에서 `def`를 먼저 걸러 냄
-
-## 6. 작업 히스토리 (2026-11-04 ~ 11-09)
-
-1. **시작 (11-04)**: claude.ai 아티팩트로 몬스터 레퍼런스 표(태그 필터, 호버 공략 창) → 어디서든 쓰려고 GitHub Pages 단일 파일로 이전 → Firebase(동기화) + 구글 로그인 → 이메일 로그인 추가
-2. **아카이브 확장 (11-05)**: 탭→왼쪽 메뉴, 자동완성, 복사·복제, 버전·레벨 테마·후킹 이미지(키워드), 영문 이름, PC 레퍼런스, 정렬(직접 순서 포함), 공통 시스템 메모·영문명, 공략 칸, 패치 타임라인(컨텐츠: 몬스터+대응 / 아래 전투 확장 시스템)
-3. **방문자 화면 (11-05)**: 구글 슬라이드 → 카드형 포트폴리오 → 최종: 직접 쓰는 자기소개서(글·움짤 블록), 기타 메뉴에 포트폴리오 페이지
-4. **입력 편의 (11-06)**: 칩 선택(거절됨) → 게임 이름만 드롭다운
-5. **시스템 레퍼런스 (11-07)**: 새 종류 추가, 분류·키워드·설명, 버전 제거, 이름·영문명 드롭다운, Cloudinary 연결, WEBP 잘림 대응
-6. **확장 구조 (11-09)**: 부모(여러 개)·확장 포인트·비슷한 시스템, 구조도, 같은 게임 안에서만 연결, 톺아보기 분리, 부모 선택 드롭다운, `+ 확장`, 기본/확장 창 분리, 게임별(→분류)·분류별 접힌 보기, 몬스터 시스템은 시스템 레퍼런스 연동만
-7. **구조도 편집 (11-09)**: 확장 구조에서 우클릭 메뉴, 끌어 놓기로 부모 바꾸기(되돌리기 포함)
-8. **시스템 고유화 (11-10)**: 시스템 이름 드롭다운 제거·중복 막기, 몬스터·PC 시스템 추천은 같은 게임만, 부모 선택도 게임을 골라야 목록이 나옴. 메뉴 이름 "시스템 및 확장", 시스템 창은 게임 한 줄 + 이름·영문 이름 한 줄, 시스템 복제 고침, 태그 가나다순, 설명 창(`openGuide`) 위에 이미지·영상 표시(확장 구조에서 상자를 누르면 보임)
-14. **글쓰기 화면 (11-11)**: 게임 정리를 블록 편집기 → 한 장 글쓰기(서식·사진 자리·크기·임시 저장)로
-13. **블로그형 게임 정리·홈 (11-11)**: 게임 정리 본문을 글·이미지 블록으로, 글 보기 화면; 홈(전체 검색·최근·영감), 첫 화면을 홈으로
-12. **메뉴 접기 (11-11)**: 왼쪽 메뉴 묶음 전부 기본 접힘
-11. **게임 정리 (11-11)**: 새 종류 `game`, 한 줄 소감 + 전반적인 정리, @시스템 언급(같은 게임만), 한 번에 연결, 올리면 시스템 정보 카드
-10. **아이디어 보드 (11-10)**: 새 종류 `idea`, 왼쪽 메뉴 "아이디어"(전체/개별 패턴/이미지), 전용 입력 창(`openIdeaForm`), 끌어 놓기로 여러 장 바로 추가, 큰 화면 넘기기
-9. **연출 변형 (11-10)**: 시스템마다 연출 변형 목록(움짤·출처·차이 한 줄, 여러 개 끌어 놓기, 순서 바꾸기), 설명 창 카드, 구조도 개수 표시, 검색에 포함. 구조도 끌기 표시 클래스를 `.tdrop/.tnodrop`으로 바꿈(업로드 칸 `.drop`과 충돌)
-
-## 7. 검수가 더 필요한 것
-
-**실제 서비스로 확인 안 된 것** (테스트는 전부 브라우저 저장 모드)
-- [ ] 클라우드 모드에서 시스템 레퍼런스·확장(`kind:"system"`, `parents`) 저장/불러오기
-- [ ] Firebase 콘솔의 규칙이 `firestore.rules` 최신본(monsters 관리자만, portfolio, site)과 같은지
-- [ ] Cloudinary 업로드 실제 동작, WEBP 8초 잘림 해결 여부 (사용자가 마지막에 "그대로"라고 했고, 그 뒤 원본 표시로 바꿨으나 확인 답 없음)
-- [ ] 백업 ZIP → 복원이 시스템 레퍼런스·`def`·포트폴리오 블록까지 되는지
-
-**정리하면 좋은 것**
-- [ ] 화면에서 안 쓰는 옛 코드: 칩 선택(`renderPick`, `wirePickers`), 슬라이드·작업물 카드(`renderSlide`, `shownWorks`, `openWorkForm`), 경력기술서(`openCareerForm`), `portfolio` 컬렉션 구독
-- [ ] 예전 몬스터 쪽 시스템 메모(`kind:"def"`, `cat:"systems"`)는 데이터에 남아 있고 화면에 안 보임 → 필요하면 시스템 레퍼런스 설명으로 옮기기
-- [ ] `README.md`가 예전 화면 기준 (구글 로그인 버튼, data.json 등)
-- [ ] 고유화 전에 이미 들어간 같은 게임·같은 이름 시스템이 있으면 하나로 합쳐야 함 (클라우드 데이터 확인 안 함)
-- [ ] 백업 ZIP이 게임 정리 본문 블록 속 이미지 파일까지 챙기는지 (지금은 대표 이미지만 확실)
-- [ ] `similar`(비슷한 시스템)은 이름만 저장해서 다른 게임의 같은 이름과 구분이 안 됨
-- [ ] Cloudinary Unsigned preset은 설정을 아는 누구나 업로드 가능 → 가끔 미디어 목록 확인 또는 업로드 제한
-- [ ] 레퍼런스 수백 개 이상에서 렌더 속도 (칩마다 `sysRefFor`가 전체를 훑음)
+이어받을 땐 HANDOFF.md를 먼저 읽는다.

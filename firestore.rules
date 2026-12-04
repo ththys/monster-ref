@@ -1,19 +1,64 @@
 rules_version = '2';
+// Firestore 규칙 견본 — 실제 규칙은 Firebase 콘솔(monster-ref 프로젝트)에 사용자가 붙여 넣는다.
+// 공개 저장소라 관리자 이메일은 여기 적지 않는다 (콘솔에만).
+// 같은 프로젝트를 "디자인 위키"(별도 저장소 ththys/design-wiki)도 쓰므로, 콘솔 규칙에는 아래 위키 부분도 들어 있다.
+// 아카이브 규칙을 고칠 때 위키 부분을 지우지 말 것. 사용자에게는 항상 "전체"를 통째로 준다.
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 관리자 계정 (구글 로그인 이메일, 이메일·비밀번호 로그인 이메일)
+    // ── 관리자 (아카이브·위키 공통) ──
     function isAdmin() {
       return request.auth != null
-        && request.auth.token.email in ['관리자 이메일 1', '관리자 이메일 2'];
+        && request.auth.token.email in ['관리자 이메일'];
     }
-    // 몬스터 레퍼런스: 관리자만
-    match /monsters/{id}  { allow read, write: if isAdmin(); }
-    // 포트폴리오 작업물: '공개'로 표시한 것만 누구나 읽기
-    match /portfolio/{id} {
+
+    // ── 레퍼런스 아카이브 ──
+    match /monsters/{id}  { allow read, write: if isAdmin(); }   // 레퍼런스 전부 + _prefs(비공개 설정)
+    match /portfolio/{id} {                                       // 예전 작업물 카드 (지금 화면에선 안 씀)
       allow read: if resource.data.published == true || isAdmin();
       allow write: if isAdmin();
     }
-    // 이름·자기소개서·경력기술서: 누구나 읽기
-    match /site/{id}      { allow read: if true; allow write: if isAdmin(); }
+    match /site/{id}      { allow read: if true; allow write: if isAdmin(); }  // site/profile = 방문자 화면 (누구나 읽기)
+
+    // ── 디자인 위키 (별도 저장소, 손대지 않음) ──
+    function isWikiTeam() {
+      return isAdmin() || (request.auth != null
+        && exists(/databases/$(database)/documents/wiki_members/$(request.auth.token.email)));
+    }
+    function wikiSignupOpen() {
+      return !exists(/databases/$(database)/documents/wiki_meta/settings)
+        || get(/databases/$(database)/documents/wiki_meta/settings).data.get('signupClosed', false) == false;
+    }
+    match /wiki_pages/{id} {
+      allow read, write: if isWikiTeam();
+    }
+    match /wiki_history/{id} {
+      allow read, create: if isWikiTeam();
+    }
+    match /wiki_comments/{id} {
+      allow read: if isWikiTeam();
+      allow create: if isWikiTeam() && request.resource.data.by.email == request.auth.token.email;
+      allow delete: if isWikiTeam() && resource.data.by.email == request.auth.token.email;
+    }
+    match /wiki_members/{email} {
+      allow read: if isAdmin() || (request.auth != null && request.auth.token.email == email);
+      allow write: if isAdmin();
+    }
+    match /wiki_requests/{uid} {
+      allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+      allow create: if wikiSignupOpen() && request.auth != null && request.auth.uid == uid && request.resource.data.email == request.auth.token.email;
+      allow update: if request.auth != null && request.auth.uid == uid && request.resource.data.email == resource.data.email;
+      allow delete: if isAdmin();
+    }
+    match /wiki_meta/settings {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /wiki_meta/signup {
+      allow read: if request.auth != null;
+      allow write: if wikiSignupOpen() && request.auth != null && request.resource.data.count is int && request.resource.data.count <= 3
+        && ((resource == null && request.resource.data.count == 1)
+         || (resource != null && resource.data.day != request.resource.data.day && request.resource.data.count == 1)
+         || (resource != null && resource.data.day == request.resource.data.day && request.resource.data.count == resource.data.count + 1));
+    }
   }
 }
