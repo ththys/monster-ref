@@ -278,8 +278,19 @@ def main():
         pg.locator("#gwEd figure.gimg .gim").click(); pg.wait_for_timeout(100)
         bar = pg.is_visible("#gwFig"); pg.click('#gwFig [data-fz="s"]')
         check("게임 정리: 사진은 커서 자리에·크기 바꾸기", fig_after_h2 and bar and pg.locator("#gwEd figure.sz-s").count() == 1)
+        # 목록 Tab 들여쓰기 / Shift+Tab 내어쓰기
+        pg.click("#gwEd"); pg.keyboard.press("Control+End"); pg.keyboard.press("Enter")
+        pg.keyboard.type("- aa"); pg.keyboard.press("Enter"); pg.keyboard.type("bb"); pg.keyboard.press("Enter"); pg.keyboard.type("cc")
+        pg.keyboard.press("Tab"); pg.wait_for_timeout(50)
+        nest1 = pg.evaluate("()=>{ const l=[...document.querySelectorAll('#gwEd li')].find(x=>x.firstChild&&x.firstChild.textContent==='cc'); return !!l && l.parentElement.parentElement.tagName==='LI' }")
+        pg.keyboard.type("x"); typed = pg.locator("#gwEd li li").first.inner_text() == "ccx"
+        pg.keyboard.press("Shift+Tab"); pg.wait_for_timeout(50)
+        out1 = pg.locator("#gwEd li li").count() == 0
+        pg.keyboard.press("Tab"); pg.wait_for_timeout(50)
+        check("글쓰기: 목록 Tab 들여쓰기·Shift+Tab 내어쓰기", nest1 and typed and out1 and pg.locator("#gwEd li li").count() == 1, f"{nest1} {typed} {out1}")
         pg.click("#fSave"); pg.wait_for_timeout(250)
         pg.locator(".gncard[data-gnote]").first.click(); pg.wait_for_timeout(250)
+        check("글쓰기: 들여쓴 목록이 저장·보기에 남음", pg.locator(".gpdoc li li").count() == 1)
         check("게임 정리: 글 보기(제목·사진·소제목)", pg.locator(".gpdoc figure.sz-s img").count() == 1 and pg.locator(".gpdoc h2").count() == 1
               and "테스트 게임" in pg.inner_text(".gpbody h1"))
         check("게임 정리: 언급한 시스템 링크", pg.locator(".gpdoc .mention").count() == 2 and pg.locator(".gpside [data-gosys]").count() == 2)

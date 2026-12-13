@@ -3583,6 +3583,31 @@ ${IDEA?`      <div class="gwmeta">
     blk.innerHTML="<br>"; const rg=document.createRange(); rg.setStart(blk,0); rg.collapse(true); se.removeAllRanges(); se.addRange(rg);
     document.execCommand(rule[0], false, rule[1]||null);
   });
+  /* 목록에서 Tab = 한 단계 안으로, Shift+Tab = 한 단계 밖으로 */
+  ed.addEventListener("keydown",e=>{
+    if(e.key!=="Tab" || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+    const se=getSelection(); if(!se.rangeCount) return;
+    const a=se.anchorNode, li=(a&&(a.nodeType===1?a:a.parentElement)||ed).closest("li");
+    e.preventDefault();
+    if(!li || !ed.contains(li)) return;
+    const r=se.getRangeAt(0), sc=r.startContainer, so=r.startOffset;
+    const list=li.parentElement;
+    if(!e.shiftKey){
+      const prev=li.previousElementSibling; if(!prev || prev.tagName!=="LI") return;
+      let sub=[...prev.children].reverse().find(c=>c.tagName==="UL"||c.tagName==="OL");
+      if(!sub || sub!==prev.lastElementChild){ sub=document.createElement(list.tagName); prev.appendChild(sub); }
+      sub.appendChild(li);
+    } else {
+      const outer=list.parentElement; if(!outer || outer.tagName!=="LI" || !ed.contains(outer)) return;
+      const rest=[]; let n=li.nextElementSibling; while(n){ rest.push(n); n=n.nextElementSibling; }
+      if(rest.length){ let sub=[...li.children].find(c=>c.tagName==="UL"||c.tagName==="OL");
+        if(!sub){ sub=document.createElement(list.tagName); li.appendChild(sub); } rest.forEach(x=>sub.appendChild(x)); }
+      outer.after(li);
+      if(!list.children.length) list.remove();
+    }
+    try{ const nr=document.createRange(); nr.setStart(sc,so); nr.collapse(true); se.removeAllRanges(); se.addRange(nr); }catch{}
+    markDirty();
+  });
   /* 도구 막대 */
   $(".gwtool").addEventListener("mousedown",e=>{ if(e.target.closest("[data-gw]")) e.preventDefault(); });
   $(".gwtool").addEventListener("click",e=>{
