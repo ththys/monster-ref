@@ -551,6 +551,12 @@ tr:hover .rowact,.rowact:focus-within{opacity:1}
 .doc .rcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
 .doc .rcard{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;font-size:14px;line-height:1.65}
 .doc .rcard .rct{font-weight:700;font-size:15.5px;margin-bottom:4px}
+.doc .rcard details.rcdet{margin-top:8px}
+.doc .rcard details.rcdet summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--muted);list-style:none}
+.doc .rcard details.rcdet summary::-webkit-details-marker{display:none}
+.doc .rcard details.rcdet summary::before{content:"▸ ";font-size:10px}
+.doc .rcard details.rcdet[open] summary::before{content:"▾ "}
+.doc .rcard details.rcdet[open] summary{color:var(--ink);margin-bottom:4px}
 .doc .rcard .rck{font-size:11.5px;font-weight:700;color:var(--muted);letter-spacing:.04em;margin-top:6px}
 .doc figure video{background:#0d0f12;aspect-ratio:16/9;object-fit:contain}
 @media (max-width:700px){ .doc .rtl{grid-template-columns:1fr;gap:4px} .doc .pinfo{grid-template-columns:1fr} }
@@ -572,7 +578,7 @@ tr:hover .rowact,.rowact:focus-within{opacity:1}
 .doc .dgrid.combo figure:nth-child(3n+1)::after,.doc .dgrid.combo figure:nth-child(3n+2)::after{position:absolute;right:-36px;top:calc(50% - 30px);width:26px;text-align:center;font-size:34px;font-weight:900;line-height:1;color:#f2b632;pointer-events:none}
 .doc .dgrid.combo figure:nth-child(3n+1)::after{content:"+"}
 .doc .dgrid.combo figure:nth-child(3n+2)::after{content:"="}
-.doc .xflow{max-width:620px}
+.doc .xflow{max-width:480px}
 .doc .xflow svg{width:100%;height:auto;display:block;overflow:visible}
 .doc .dgrid{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:12px;align-items:start}
 @media (max-width:700px){ .doc .dgrid{grid-template-columns:repeat(2,minmax(0,1fr))} }
@@ -581,6 +587,29 @@ tr:hover .rowact,.rowact:focus-within{opacity:1}
 .doc .dgrid figure{margin:0}
 .doc .dyt{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000}
 .doc .dyt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+/* 맨 아래 연락처 */
+.pfoot{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;margin-top:8px;padding:22px 26px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.pfoot .pf-who{display:flex;flex-direction:column;gap:2px}
+.pfoot .pf-who b{font-size:18px}
+.pfoot .pf-who span{font-size:13px;color:var(--muted)}
+.pfoot [data-totop]{margin-left:auto}
+/* 좁은 화면: 오른쪽 아래 목차 버튼 → 목차 창 */
+.ptocbtn{display:none}
+@media (max-width:1099px){
+  .ptocbtn:not([hidden]){display:block;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:61;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:10px 16px;font-weight:700;font-size:14px;box-shadow:var(--shadow)}
+  .toc-open .ptoc:not([hidden]){display:flex;flex-direction:column;gap:2px;position:fixed;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom,0px));max-height:70vh;overflow:auto;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 10px;box-shadow:var(--shadow);font-size:14px}
+  .toc-open .ptoc a.sub{display:block}
+}
+/* 좁은 화면: 3칸 이상 표는 줄마다 카드로 */
+@media (max-width:700px){
+  .doc table.rtable.wide,.doc table.rtable.wide tbody,.doc table.rtable.wide tr,.doc table.rtable.wide td{display:block;width:100%}
+  .doc table.rtable.wide thead{display:none}
+  .doc table.rtable.wide tr{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:var(--bg)}
+  .doc table.rtable.wide td{border:0;padding:3px 0}
+  .doc table.rtable.wide td:first-child{font-size:15px;padding-bottom:6px}
+  .doc table.rtable.wide td:not(:first-child)[data-label]:not([data-label=""])::before{content:attr(data-label);display:block;font-size:11.5px;font-weight:700;color:var(--muted);margin-top:4px}
+  .pfoot{padding:18px 16px}
+}
 /* 방문자 화면: 왼쪽 목차 (넓은 화면만) */
 .pbody{display:block}
 .ptoc{display:none}
@@ -1048,7 +1077,7 @@ span.mention{color:var(--t-sys);font-weight:600}
 <section class="pub" id="publicView" hidden>
   <div class="pvbar" id="pvBar" hidden><span>방문자 화면 미리보기 · 로그인하지 않은 사람에게 이렇게 보여요</span><button class="btn sm" id="pvBack" type="button">관리 화면으로</button></div>
   <header class="phead">
-    <div><div class="eyebrow">이력서</div><h1 id="pName">이력서</h1><p class="headline" id="pHeadline" hidden></p></div>
+    <div><div class="eyebrow" id="pEyebrow">이력서</div><h1 id="pName">이력서</h1><p class="headline" id="pHeadline" hidden></p></div>
     <div style="display:flex;gap:6px;align-items:center"><button class="btn sm themebtn" type="button" data-themebtn aria-label="화면 밝기 바꾸기"></button><button class="btn sm" id="pubLogin" type="button">관리자 로그인</button></div>
   </header>
   <p class="intro" id="pIntro" hidden></p>
@@ -1067,6 +1096,8 @@ span.mention{color:var(--t-sys);font-weight:600}
   </section>
   </div>
   </div>
+  <footer class="pfoot" id="pFoot" hidden></footer>
+  <button type="button" class="ptocbtn" id="pTocBtn" aria-label="목차 열기" hidden>☰ 목차</button>
 </section>
 <div class="wv" id="workView" hidden></div>
 <div class="wrap" id="archive" hidden>
@@ -4456,8 +4487,9 @@ function resumeHTML(t){
   const closeTo=n=>{ while(lv>n){ out.push("</li></ul>"); lv--; } };
   const flushT=()=>{ if(!tbl.length) return;
     const rows=tbl.map(l=>l.trim().replace(/^\|/,"").replace(/\|$/,"").split("|").map(c=>c.trim())).filter(r=>!r.every(c=>/^:?-{2,}:?$/.test(c)));
-    const cell=(c,tag)=>`<${tag}>${inl(c).replace(/&lt;br\s*\/?&gt;/gi,"<br>")}</${tag}>`;
-    out.push(`<div class="rtw"><table class="rtable"><thead><tr>${rows[0].map(c=>cell(c,"th")).join("")}</tr></thead><tbody>${rows.slice(1).map(r=>`<tr>${r.map(c=>cell(c,"td")).join("")}</tr>`).join("")}</tbody></table></div>`);
+    const cell=(c,tag,lab)=>`<${tag}${lab!=null?` data-label="${esc(lab)}"`:""}>${inl(c).replace(/&lt;br\s*\/?&gt;/gi,"<br>")}</${tag}>`;
+    const wide=rows[0].length>=3?" wide":"";
+    out.push(`<div class="rtw"><table class="rtable${wide}"><thead><tr>${rows[0].map(c=>cell(c,"th")).join("")}</tr></thead><tbody>${rows.slice(1).map(r=>`<tr>${r.map((c,i)=>cell(c,"td",rows[0][i]||"")).join("")}</tr>`).join("")}</tbody></table></div>`);
     tbl=[]; };
   /* **이름** 만 있는 줄은 이름표, 그 아래 내용은 다음 이름표·제목·구분선까지 들여씀 */
   const endInd=()=>{ if(ind){ flushT(); flush(); closeTo(0); out.push("</div>"); ind=false; } };
@@ -4488,12 +4520,13 @@ function resumeHTML(t){
 }
 /* 이미지 블록이 연달아 있으면 옆으로 나란히 */
 function docHTML(blocks){
-  const fig=b=>`<figure class="zf" data-zm="${esc(JSON.stringify({media:b.media||null,image:b.image||"",caption:b.caption||""}))}" title="눌러서 크게 보기">${mediaHTML({media:b.media,image:b.image},1600)}${b.caption?`<figcaption>${esc(b.caption)}</figcaption>`:""}</figure>`;
+  /* 한 장짜리(big)는 원본 파일 그대로, 여러 장 나란히는 가벼운 변환본 */
+  const fig=(b,big)=>`<figure class="zf" data-zm="${esc(JSON.stringify({media:b.media||null,image:b.image||"",caption:b.caption||""}))}" title="눌러서 크게 보기">${mediaHTML({media:b.media,image:b.image},1600,!!big)}${b.caption?`<figcaption>${esc(b.caption)}</figcaption>`:""}</figure>`;
   const out=[]; let run=[];
   const cols=n=>n%3===0?3:(n===2||n===4)?2:Math.min(n,3);
   /* 3개씩 묶음이고 셋째 그림 설명이 "연계"로 시작하면: 첫째 + 둘째 = 셋째 표시 */
   const isCombo=r=>r.length%3===0 && r.every((b,i)=>i%3!==2 || /^\s*연계/.test(b.caption||""));
-  const flushRun=()=>{ if(!run.length) return; out.push(run.length>1?`<div class="dgrid${isCombo(run)?" combo":""}" style="--cols:${cols(run.length)}">${run.map(fig).join("")}</div>`:fig(run[0])); run=[]; };
+  const flushRun=()=>{ if(!run.length) return; out.push(run.length>1?`<div class="dgrid${isCombo(run)?" combo":""}" style="--cols:${cols(run.length)}">${run.map(x=>fig(x)).join("")}</div>`:fig(run[0],true)); run=[]; };
   blocks.forEach(b=>{
     if(b.t==="text"){ flushRun(); out.push(resumeHTML(b.text)); }
     else if(b.media||b.image) run.push(b);
@@ -4541,13 +4574,13 @@ function enhanceDoc(root){
     const hs=[...tb.querySelectorAll("thead th")].map(x=>x.textContent.trim()); if(hs.length!==2 || hs[0]!=="시작" || hs[1]!=="후속") return;
     const rows=[...tb.querySelectorAll("tbody tr")].map(tr=>[...tr.children].map(td=>td.textContent.trim()));
     const L=rows.map(r=>r[0]).filter(Boolean), R=rows.map(r=>r[1]).filter(Boolean); if(!L.length || !R.length) return;
-    const n=Math.max(L.length,R.length), BW=170, BH=40, GAP=36, W=600, top=30, H=top+n*BH+(n-1)*GAP+6;
+    const n=Math.max(L.length,R.length), BW=150, BH=40, GAP=30, W=440, top=30, H=top+n*BH+(n-1)*GAP+6;
     const y=(i,c)=>top+(n-c)*(BH+GAP)/2+i*(BH+GAP)+BH/2;
     const col=i=>["var(--t-mon)","var(--t-level)","var(--t-pc)","var(--t-theme)"][i%4];
     const esc2=t=>t.replace(/&/g,"&amp;").replace(/</g,"&lt;");
     let g=`<text x="${BW/2}" y="16" text-anchor="middle" font-size="14" font-weight="700" fill="var(--t-level)">시작</text><text x="${W-BW/2}" y="16" text-anchor="middle" font-size="14" font-weight="700" fill="var(--t-mon)">후속</text>`;
     L.forEach((_,i)=>R.forEach((_,j)=>{ g+=`<line x1="${BW}" y1="${y(i,L.length)}" x2="${W-BW-6}" y2="${y(j,R.length)}" stroke="${col(j)}" stroke-width="2.2" marker-end="url(#xa${j%4})"/>`; }));
-    const box=(x,yc,t)=>`<rect x="${x}" y="${yc-BH/2}" width="${BW}" height="${BH}" rx="8" fill="var(--bg)" stroke="var(--line)"/><text x="${x+BW/2}" y="${yc+5}" text-anchor="middle" font-size="14" fill="var(--ink)">${esc2(t)}</text>`;
+    const box=(x,yc,t)=>`<rect x="${x}" y="${yc-BH/2}" width="${BW}" height="${BH}" rx="8" fill="var(--bg)" stroke="var(--line)"/><text x="${x+BW/2}" y="${yc+5}" text-anchor="middle" font-size="15" fill="var(--ink)">${esc2(t)}</text>`;
     L.forEach((t,i)=>g+=box(0,y(i,L.length),t)); R.forEach((t,j)=>g+=box(W-BW,y(j,R.length),t));
     const defs=[0,1,2,3].map(k=>`<marker id="xa${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${col(k)}"/></marker>`).join("");
     const wrap=mk("div","xflow"); wrap.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc2(hs.join(" → "))}: ${esc2(L.join(", "))} → ${esc2(R.join(", "))}"><defs>${defs}</defs>${g}</svg>`;
@@ -4559,7 +4592,11 @@ function enhanceDoc(root){
     const grid=mk("div","rcards");
     tb.querySelectorAll("tbody tr").forEach(tr=>{ const td=[...tr.children], c=mk("div","rcard"), h=mk("div","rct");
       h.innerHTML=td[0]?td[0].innerHTML:""; c.append(h);
-      td.slice(1).forEach((x,i)=>{ const k=mk("div","rck"), v=mk("div","rcv"); k.textContent=hs[i+1]||""; v.innerHTML=x.innerHTML; c.append(k,v); });
+      const fold=[];
+      td.slice(1).forEach((x,i)=>{ const lab=hs[i+1]||"", k=mk("div","rck"), v=mk("div","rcv"); k.textContent=lab; v.innerHTML=x.innerHTML;
+        if(lab==="목적") fold.push([lab,v]); else c.append(k,v); });
+      /* 목적은 접어 두고 눌러서 펼침 (효과만 먼저 보이게) */
+      fold.forEach(([lab,v])=>{ const dt=mk("details","rcdet"), sm=mk("summary"); sm.textContent=lab+" 보기"; dt.append(sm,v); c.append(dt); });
       grid.append(c); });
     (tb.closest(".rtw")||tb).replaceWith(grid);
   });
@@ -4569,7 +4606,6 @@ function renderPublic(){
   const P=profile||{}, name=P.name||(CFG.portfolio&&CFG.portfolio.title)||"이력서";
   const admin = previewing && canEdit();
   document.body.classList.toggle("pv-admin", admin);
-  document.title = P.name ? `${P.name} · 이력서` : name;
   $("#pName").textContent=name;
   const hl=$("#pHeadline"); hl.textContent=P.headline||""; hl.hidden=!P.headline;
   const it=$("#pIntro"); it.textContent=P.intro||""; it.hidden=!P.intro;
@@ -4586,6 +4622,11 @@ function renderPublic(){
   $("#hAbout").hidden = sp.hidden;
   pp.innerHTML = pb.length ? docHTML(pb) : `<p class="ph-note">포트폴리오가 비어 있어요. ‘포트폴리오 수정’을 눌러 작성해 주세요. 비어 있으면 방문자에게는 보이지 않아요.</p>`;
   enhanceDoc(pp); wireVideos(pp,pio);
+  const kind = pb.length ? "이력서 · 포트폴리오" : "이력서";
+  $("#pEyebrow").textContent=kind; document.title = P.name ? `${P.name} · ${kind}` : name;
+  /* 맨 아래: 연락처 다시 + 맨 위로 */
+  const ft=$("#pFoot"); ft.hidden=false;
+  ft.innerHTML=`<div class="pf-who"><b>${esc(P.name||"")}</b>${P.headline?`<span>${esc(P.headline)}</span>`:""}</div><div class="contacts">${cs.map(contactHTML).join("")}</div><button type="button" class="btn sm" data-totop>↑ 맨 위로</button>`;
   buildToc();
 }
 /* 왼쪽 목차: 이력서·포트폴리오의 큰 제목(#)과 그 아래 소제목(##). 지금 읽는 큰 제목의 소제목만 펼침 */
@@ -4600,7 +4641,7 @@ function buildToc(){
       if(h.tagName==="H2"){ top=id; html+=`<a href="#" class="${pc.trim()}" data-toc="${id}">${esc(h.textContent)}</a>`; }
       else if(top) html+=`<a href="#" class="sub${pc}" data-toc="${id}" data-top="${top}">${esc(h.textContent)}</a>`; });
   });
-  toc.innerHTML=html; toc.hidden=!n || !html.includes("data-toc");
+  toc.innerHTML=html; toc.hidden=!n || !html.includes("data-toc"); $("#pTocBtn").hidden=toc.hidden;
   tocSpy();
 }
 function tocSpy(){
@@ -4626,7 +4667,10 @@ document.addEventListener("click",e=>{ const a=e.target.closest&&e.target.closes
   const hs=[...root.querySelectorAll(".doc h2, .doc h3")], norm=t=>t.replace(/\s+/g," ").trim();
   const h=hs.find(x=>norm(x.textContent)===want)||hs.find(x=>norm(x.textContent).includes(want));
   if(h) h.scrollIntoView({behavior:"smooth",block:"start"}); });
-$("#pToc").addEventListener("click",e=>{ const g=e.target.closest("[data-sec]"); if(g){ e.preventDefault(); const sec=document.getElementById(g.dataset.sec); if(sec) sec.scrollIntoView({behavior:"smooth",block:"start"}); return; }
+$("#pTocBtn").addEventListener("click",e=>{ e.stopPropagation(); document.body.classList.toggle("toc-open"); });
+document.addEventListener("click",e=>{ if(document.body.classList.contains("toc-open") && !e.target.closest("#pToc,#pTocBtn")) document.body.classList.remove("toc-open"); });
+$("#publicView").addEventListener("click",e=>{ if(e.target.closest("[data-totop]")) scrollTo({top:0,behavior:"smooth"}); });
+$("#pToc").addEventListener("click",e=>{ if(e.target.closest("a")) document.body.classList.remove("toc-open"); const g=e.target.closest("[data-sec]"); if(g){ e.preventDefault(); const sec=document.getElementById(g.dataset.sec); if(sec) sec.scrollIntoView({behavior:"smooth",block:"start"}); return; }
   const a=e.target.closest("[data-toc]"); if(!a) return; e.preventDefault();
   const h=document.getElementById(a.dataset.toc); if(h) h.scrollIntoView({behavior:"smooth",block:"start"}); });
 function slideMediaHTML(it, big){

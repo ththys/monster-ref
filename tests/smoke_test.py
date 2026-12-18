@@ -634,10 +634,19 @@ def main():
                and pg.locator("#pDoc .cbx.res").count() == 1 and pg.locator("#pDoc .rln .rtag.prob").count() == 1
                and pg.locator("#pDoc .rcards .rcard").count() == 1 and pg.locator("#pDoc .xflow svg line").count() == 4)
         check("이력서: 경력 연표·결과 상자·문제/해결 꼬리표·항목 표 카드·엇갈림 화살표", lay)
+        fold = pg.locator("#pDoc .rcard details.rcdet summary", has_text="목적").count() == 1 and pg.is_visible("#pDoc .rcard .rcv >> nth=0")
+        foot = pg.is_visible("#pFoot") and pg.locator("#pFoot [data-totop]").count() == 1
+        check("이력서: 성과 카드 목적 접기·맨 아래 연락처", fold and foot, f"{fold} {foot}")
         jump = pg.locator('#pDoc a[data-jump="두번째"]').count() == 1 and pg.locator('#pDoc hr.rhr').count() == 1
         check("이력서: 표·링크·유튜브·왼쪽 목차", toc_n == 3 and tbl and lnk and yt and toc_vis and jump, f"{toc_n} {tbl} {lnk} {yt} {toc_vis} {jump}")
         pg.set_viewport_size({"width": 500, "height": 900}); pg.wait_for_timeout(100)
-        check("이력서: 좁은 화면에선 목차 숨김", not pg.is_visible("#pToc"))
+        hid_toc = not pg.is_visible("#pToc")
+        pg.click("#pTocBtn"); pg.wait_for_timeout(150)
+        opened = pg.is_visible("#pToc")
+        pg.locator("#pToc [data-toc]").first.click(); pg.wait_for_timeout(150)
+        closed = not pg.is_visible("#pToc")
+        cardrow = pg.evaluate("()=>{const t=document.querySelector('#pDoc table.rtable.wide'); return !t || getComputedStyle(t.querySelector('tr')).display==='block'}")
+        check("이력서: 좁은 화면에선 목차 버튼·표는 카드", hid_toc and opened and closed and cardrow, f"{hid_toc} {opened} {closed} {cardrow}")
         pg.click("#pvBack"); pg.wait_for_timeout(200); pg.set_viewport_size({"width": 1400, "height": 900})
         # 8-4) 이력서 그림: 누르면 크게 보기
         pg.click("[data-wabout]"); pg.wait_for_timeout(200)
