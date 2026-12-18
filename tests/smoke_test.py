@@ -620,7 +620,7 @@ def main():
         pg.click("[data-wabout]"); pg.wait_for_timeout(200)
         ta = pg.locator("#edList textarea").first
         ta.click(); pg.keyboard.press("Control+End")
-        ta.press_sequentially("\n\n# 두번째\n## 소제목\n| 항목 | 목적 |\n| 가 | 나<br>다 |\n[영상](https://youtu.be/abcdefghijk)\n[두번째로](#두번째)\n---\nhttps://youtu.be/abcdefghijk?t=101")
+        ta.press_sequentially("\n\n# 두번째\n## 소제목\n| 항목 | 목적 |\n| 가 | 나<br>다 |\n[영상](https://youtu.be/abcdefghijk)\n[두번째로](#두번째)\n---\nhttps://youtu.be/abcdefghijk?t=101\n\n**회사A**\n2020.01 ~ 2021.01\n팀 l 파트\n\n**결과**\n- 좋음\n\n문제 : 느림\n해결 : 빠르게\n\n| 항목 | 목적 | 효과 |\n| 가가 | 나나 | 다다 |")
         pg.click("#fSave"); pg.wait_for_timeout(300)
         pg.set_viewport_size({"width": 1300, "height": 900})
         pg.click("[data-wpreview]"); pg.wait_for_timeout(400)
@@ -630,6 +630,10 @@ def main():
         lnk = pg.locator('#pDoc a[href="https://youtu.be/abcdefghijk"]').count() == 1
         yt = "start=101" in (pg.get_attribute("#pDoc .dyt iframe", "src") or "")
         toc_vis = pg.is_visible("#pToc")
+        lay = (pg.locator("#pDoc .rtl .when", has_text="2020.01").count() == 1 and pg.locator("#pDoc .rtl .sep").count() == 1
+               and pg.locator("#pDoc .cbx.res").count() == 1 and pg.locator("#pDoc .rln .rtag.prob").count() == 1
+               and pg.locator("#pDoc .rcards .rcard").count() == 1)
+        check("이력서: 경력 연표·결과 상자·문제/해결 꼬리표·항목 표 카드", lay)
         jump = pg.locator('#pDoc a[data-jump="두번째"]').count() == 1 and pg.locator('#pDoc hr.rhr').count() == 1
         check("이력서: 표·링크·유튜브·왼쪽 목차", toc_n == 3 and tbl and lnk and yt and toc_vis and jump, f"{toc_n} {tbl} {lnk} {yt} {toc_vis} {jump}")
         pg.set_viewport_size({"width": 500, "height": 900}); pg.wait_for_timeout(100)
@@ -638,12 +642,15 @@ def main():
         # 8-4) 이력서 그림: 누르면 크게 보기
         pg.click("[data-wabout]"); pg.wait_for_timeout(200)
         pg.set_input_files("#edFile", png); pg.wait_for_timeout(500)
+        pg.locator('#edList [data-ins$="|text"]').last.click(); pg.wait_for_timeout(100)
+        pg.locator("#edList textarea").last.press_sequentially("- **장르**\n  - 액션")
         pg.click("#fSave"); pg.wait_for_timeout(300)
         pg.click("[data-wpreview]"); pg.wait_for_timeout(400)
         pg.locator("#pDoc figure.zf").first.click(); pg.wait_for_timeout(200)
         zoom = pg.is_visible("#lightbox") and pg.locator("#lightbox img").count() == 1
         pg.keyboard.press("Escape"); pg.wait_for_timeout(100)
         check("이력서: 그림 누르면 크게 보기", zoom)
+        check("이력서: 그림 옆 정보 칸", pg.locator("#pDoc .pinfo dl dt", has_text="장르").count() == 1)
         pg.click("#pvBack"); pg.wait_for_timeout(200)
 
         # 9) 폰 너비에서 가로 넘침 없음

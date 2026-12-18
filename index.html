@@ -523,6 +523,37 @@ tr:hover .rowact,.rowact:focus-within{opacity:1}
 .doc .rlab + .rind{margin-top:-10px}
 .doc .rind{display:flex;flex-direction:column;gap:8px;padding:2px 0 2px 16px;margin-left:3px;border-left:2px solid var(--line);min-width:0}
 .doc .rind:empty{display:none}
+/* 경력 연표 */
+.doc .rtl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;padding:10px 0}
+.doc .rtl + .rtl{border-top:1px solid var(--line);padding-top:16px}
+.doc .rtl .when{font-family:var(--f-mono);font-size:13px;color:var(--muted);padding-top:3px}
+.doc .rtl .what{display:flex;flex-direction:column;gap:4px;min-width:0}
+.doc .rtl .what .rlab{font-size:16.5px}
+.doc .rtl .sep{color:var(--muted);margin:0 2px}
+/* 프로젝트 정보 칸 */
+.doc .pinfo{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px}
+.doc .pinfo figure{margin:0;max-width:none}
+.doc .pdl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0;font-size:14.5px;line-height:1.6}
+.doc .pdl dt{color:var(--muted);font-weight:600;white-space:nowrap}
+.doc .pdl dd{margin:0}
+/* 문제·해결·결과 상자 */
+.doc .cbx{border-radius:10px;padding:12px 16px;display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-left-width:4px}
+.doc .cbx .rind{border-left:0;padding-left:0;margin-left:0}
+.doc .cbx.prob{border-left-color:var(--t-mon);background:var(--t-mon-bg)}
+.doc .cbx.sol{border-left-color:var(--t-pc);background:var(--t-pc-bg)}
+.doc .cbx.res{border-left-color:var(--t-level);background:var(--t-level-bg)}
+.doc .cbx.prob .rlab{color:var(--t-mon)} .doc .cbx.sol .rlab{color:var(--t-pc)} .doc .cbx.res .rlab{color:var(--t-level)}
+.doc .rlines{display:flex;flex-direction:column;gap:6px}
+.doc .rln{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:baseline}
+.doc .rtag{text-align:center;font-size:12px;font-weight:700;border-radius:5px;padding:1px 0}
+.doc .rtag.prob{color:var(--t-mon);background:var(--t-mon-bg)} .doc .rtag.sol{color:var(--t-pc);background:var(--t-pc-bg)} .doc .rtag.res{color:var(--t-level);background:var(--t-level-bg)}
+/* "항목" 표 → 카드 */
+.doc .rcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.doc .rcard{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;font-size:14px;line-height:1.65}
+.doc .rcard .rct{font-weight:700;font-size:15.5px;margin-bottom:4px}
+.doc .rcard .rck{font-size:11.5px;font-weight:700;color:var(--muted);letter-spacing:.04em;margin-top:6px}
+.doc figure video{background:#0d0f12;aspect-ratio:16/9;object-fit:contain}
+@media (max-width:700px){ .doc .rtl{grid-template-columns:1fr;gap:4px} .doc .pinfo{grid-template-columns:1fr} }
 .doc hr.rhr{border:0;border-top:3px double var(--muted);margin:22px 0 8px;opacity:.7}
 .doc hr.rhr + h2.rh{border-top:0;padding-top:0;margin-top:0}
 .doc h2.rh + h3{margin-top:0}
@@ -1008,11 +1039,11 @@ span.mention{color:var(--t-sys);font-weight:600}
   <nav class="ptoc" id="pToc" aria-label="목차" hidden></nav>
   <div class="pmain">
   <section class="psec" id="secAbout">
-    <div class="sh" id="hAbout" hidden><span class="num">01</span><h2>이력서</h2><span class="en">RESUME</span></div>
+    <div class="sh" id="hAbout" hidden><h2>이력서</h2><span class="en">RESUME</span></div>
     <article class="doc" id="pDoc"></article>
   </section>
   <section class="psec" id="secPort" hidden>
-    <div class="sh"><span class="num">02</span><h2>포트폴리오</h2><span class="en">PORTFOLIO</span></div>
+    <div class="sh"><h2>포트폴리오</h2><span class="en">PORTFOLIO</span></div>
     <article class="doc" id="pPort"></article>
   </section>
   </div>
@@ -4445,6 +4476,53 @@ function docHTML(blocks){
   });
   flushRun(); return out.join("");
 }
+/* 글 모양 다듬기(글 내용은 그대로): 경력 연표, 프로젝트 정보 칸, 문제·해결·결과 상자, "항목" 표는 카드로 */
+function enhanceDoc(root){
+  if(!root) return;
+  const mk=(tag,cls)=>{ const e=document.createElement(tag); if(cls) e.className=cls; return e; };
+  const DATE=/^\s*\d{4}\.\d{1,2}\s*[~∼–-]/;
+  /* 1) **회사** 아래 첫 줄이 기간이면: 왼쪽 기간, 오른쪽 회사·팀 */
+  root.querySelectorAll(".rlab").forEach(lab=>{
+    const ind=lab.nextElementSibling; if(!ind || !ind.classList.contains("rind")) return;
+    const p=ind.firstElementChild; if(!p || p.tagName!=="P") return;
+    const lines=p.innerHTML.split("\n"); if(!DATE.test(lines[0].replace(/<[^>]+>/g,""))) return;
+    const row=mk("div","rtl"), when=mk("div","when"), what=mk("div","what");
+    when.innerHTML=lines[0]; lab.before(row); what.append(lab);
+    if(lines.length>1) p.innerHTML=lines.slice(1).join("\n"); else p.remove();
+    ind.querySelectorAll("p").forEach(x=>{ x.innerHTML=x.innerHTML.replace(/ l /g,' <span class="sep">|</span> '); });
+    what.append(...ind.childNodes); ind.remove(); row.append(when,what);
+  });
+  /* 2) 그림 바로 다음이 "**이름** / 값" 목록이면: 그림 옆 정보 칸 */
+  root.querySelectorAll(":scope > figure.zf").forEach(fig=>{
+    const ul=fig.nextElementSibling; if(!ul || !ul.matches("ul.rl")) return;
+    const lis=[...ul.children]; if(!lis.length || !lis.every(li=>li.firstChild && li.firstChild.nodeName==="B" && li.querySelector(":scope > ul.rl"))) return;
+    const box=mk("div","pinfo"), dl=mk("dl","pdl");
+    lis.forEach(li=>{ const dt=mk("dt"), dd=mk("dd"); dt.innerHTML=li.firstChild.innerHTML;
+      dd.innerHTML=[...li.querySelector(":scope > ul.rl").children].map(x=>x.innerHTML).join("<br>"); dl.append(dt,dd); });
+    fig.before(box); box.append(fig,dl); ul.remove();
+  });
+  /* 3) 문제·해결·결과 이름표는 색 상자로, 글줄 앞 "문제 :" "해결 :" "효과 :"는 작은 꼬리표로 */
+  root.querySelectorAll(".rlab").forEach(lab=>{
+    const t=lab.textContent.trim(), k=/^문제점/.test(t)?"prob":/^해결/.test(t)?"sol":/^(결과|효과)/.test(t)?"res":""; if(!k) return;
+    const ind=lab.nextElementSibling, box=mk("div","cbx "+k); lab.before(box); box.append(lab); if(ind && ind.classList.contains("rind")) box.append(ind);
+  });
+  const TAG={"문제":"prob","해결":"sol","효과":"res","결과":"res"};
+  root.querySelectorAll("p").forEach(p=>{ if(!/(^|\n)(문제|해결|효과|결과)\s*:/.test(p.innerHTML)) return;
+    const box=mk("div","rlines");
+    p.innerHTML.split("\n").forEach(l=>{ const m=l.match(/^(문제|해결|효과|결과)\s*:\s*([\s\S]*)$/), r=mk("div","rln");
+      r.innerHTML=m?`<span class="rtag ${TAG[m[1]]}">${m[1]}</span><span>${m[2]}</span>`:`<span></span><span>${l}</span>`; box.append(r); });
+    p.replaceWith(box); });
+  /* 4) 첫 칸이 "항목"인 3칸 이상 표는 항목마다 카드 */
+  root.querySelectorAll("table.rtable").forEach(tb=>{
+    const hs=[...tb.querySelectorAll("thead th")].map(x=>x.textContent.trim()); if(hs[0]!=="항목" || hs.length<3) return;
+    const grid=mk("div","rcards");
+    tb.querySelectorAll("tbody tr").forEach(tr=>{ const td=[...tr.children], c=mk("div","rcard"), h=mk("div","rct");
+      h.innerHTML=td[0]?td[0].innerHTML:""; c.append(h);
+      td.slice(1).forEach((x,i)=>{ const k=mk("div","rck"), v=mk("div","rcv"); k.textContent=hs[i+1]||""; v.innerHTML=x.innerHTML; c.append(k,v); });
+      grid.append(c); });
+    (tb.closest(".rtw")||tb).replaceWith(grid);
+  });
+}
 function renderPublic(){
   if($("#publicView").hidden) return;
   const P=profile||{}, name=P.name||(CFG.portfolio&&CFG.portfolio.title)||"이력서";
@@ -4460,13 +4538,13 @@ function renderPublic(){
   const d=$("#pDoc");
   d.innerHTML = blocks.length ? docHTML(blocks)
     : `<p class="ph-note">${admin?"이력서가 비어 있어요. ‘이력서 수정’을 눌러 글과 이미지를 넣어 주세요.":"준비 중이에요."}</p>`;
-  wireVideos(d,pio);
+  enhanceDoc(d); wireVideos(d,pio);
   /* 포트폴리오: 내용이 있을 때만 (관리자 미리보기에서는 빈 칸도) */
   const pb=docBlocks(P,"port"), sp=$("#secPort"), pp=$("#pPort");
   sp.hidden = !pb.length && !admin;
   $("#hAbout").hidden = sp.hidden;
   pp.innerHTML = pb.length ? docHTML(pb) : `<p class="ph-note">포트폴리오가 비어 있어요. ‘포트폴리오 수정’을 눌러 작성해 주세요. 비어 있으면 방문자에게는 보이지 않아요.</p>`;
-  wireVideos(pp,pio);
+  enhanceDoc(pp); wireVideos(pp,pio);
   buildToc();
 }
 /* 왼쪽 목차: 이력서·포트폴리오의 큰 제목(#)과 그 아래 소제목(##). 지금 읽는 큰 제목의 소제목만 펼침 */
@@ -4608,7 +4686,7 @@ function renderPortAdmin(key){
     <div class="ptool"><button type="button" class="btn primary edit-only" data-wabout="${key}">${D.label} 작성</button><button type="button" class="btn edit-only" data-wprof>이름·연락처</button><button type="button" class="btn" data-wpreview>방문자 화면 보기 · 바로 수정</button></div>
     <div class="pprof"><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><b>${esc(P.name||"이름 없음")}</b><span>${esc(P.headline||"방문자 화면 맨 위에 보일 이름·한 줄 소개·연락처를 ‘이름·연락처’에서 적어 주세요.")}</span></div></div>
     <div class="docbox"><div class="doc">${blocks.length?docHTML(blocks):`<p class="ph-note">아직 비어 있어요. ‘${D.label} 작성’에서 글을 쓰고, 글 사이사이에 이미지·움짤을 넣을 수 있어요.${key==="port"?" 내용이 있으면 방문자 화면에서 이력서 아래에 보여요.":""}</p>`}</div></div>`;
-  wireVideos($("#portAdmin"));
+  enhanceDoc($("#portAdmin .docbox .doc")); wireVideos($("#portAdmin"));
 }
 $("#portAdmin").addEventListener("click", async e=>{
   const t=e.target.closest("[data-wabout],[data-wcareer],[data-wadd],[data-wprof],[data-wpreview],[data-wpub],[data-wmove],[data-wedit],[data-wdel],[data-zoomw]"); if(!t) return;
