@@ -620,7 +620,7 @@ def main():
         pg.click("[data-wabout]"); pg.wait_for_timeout(200)
         ta = pg.locator("#edList textarea").first
         ta.click(); pg.keyboard.press("Control+End")
-        ta.press_sequentially("\n\n# 두번째\n## 소제목\n| 항목 | 목적 |\n| 가 | 나<br>다 |\n[영상](https://youtu.be/abcdefghijk)\n[두번째로](#두번째)\n---\nhttps://youtu.be/abcdefghijk?t=101\n\n**회사A**\n2020.01 ~ 2021.01\n팀 l 파트\n\n**결과**\n- 좋음\n\n문제 : 느림\n해결 : 빠르게\n\n| 항목 | 목적 | 효과 |\n| 가가 | 나나 | 다다 |")
+        ta.press_sequentially("\n\n# 두번째\n## 소제목\n| 항목 | 목적 |\n| 가 | 나<br>다 |\n[영상](https://youtu.be/abcdefghijk)\n[두번째로](#두번째)\n---\nhttps://youtu.be/abcdefghijk?t=101\n\n**회사A**\n2020.01 ~ 2021.01\n팀 l 파트\n\n**결과**\n- 좋음\n\n문제 : 느림\n해결 : 빠르게\n\n| 항목 | 목적 | 효과 |\n| 가가 | 나나 | 다다 |\n\n| 시작 | 후속 |\n| 올려 | 던지기 |\n| 점프 | 찍기 |")
         pg.click("#fSave"); pg.wait_for_timeout(300)
         pg.set_viewport_size({"width": 1300, "height": 900})
         pg.click("[data-wpreview]"); pg.wait_for_timeout(400)
@@ -632,8 +632,8 @@ def main():
         toc_vis = pg.is_visible("#pToc") and pg.locator('#pToc a.tg[data-sec="secAbout"]').count() == 1
         lay = (pg.locator("#pDoc .rtl .when", has_text="2020.01").count() == 1 and pg.locator("#pDoc .rtl .sep").count() == 1
                and pg.locator("#pDoc .cbx.res").count() == 1 and pg.locator("#pDoc .rln .rtag.prob").count() == 1
-               and pg.locator("#pDoc .rcards .rcard").count() == 1)
-        check("이력서: 경력 연표·결과 상자·문제/해결 꼬리표·항목 표 카드", lay)
+               and pg.locator("#pDoc .rcards .rcard").count() == 1 and pg.locator("#pDoc .xflow svg line").count() == 4)
+        check("이력서: 경력 연표·결과 상자·문제/해결 꼬리표·항목 표 카드·엇갈림 화살표", lay)
         jump = pg.locator('#pDoc a[data-jump="두번째"]').count() == 1 and pg.locator('#pDoc hr.rhr').count() == 1
         check("이력서: 표·링크·유튜브·왼쪽 목차", toc_n == 3 and tbl and lnk and yt and toc_vis and jump, f"{toc_n} {tbl} {lnk} {yt} {toc_vis} {jump}")
         pg.set_viewport_size({"width": 500, "height": 900}); pg.wait_for_timeout(100)

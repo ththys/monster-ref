@@ -567,9 +567,17 @@ tr:hover .rowact,.rowact:focus-within{opacity:1}
 .doc table.rtable th{background:var(--hover);font-weight:600;white-space:nowrap}
 .doc table.rtable th,.doc table.rtable td{word-break:keep-all;overflow-wrap:break-word}
 .doc table.rtable td:first-child{font-weight:600;min-width:6.5em}
+.doc .dgrid.combo{column-gap:46px}
+.doc .dgrid.combo figure{position:relative}
+.doc .dgrid.combo figure:nth-child(3n+1)::after,.doc .dgrid.combo figure:nth-child(3n+2)::after{position:absolute;right:-36px;top:calc(50% - 30px);width:26px;text-align:center;font-size:34px;font-weight:900;line-height:1;color:#f2b632;pointer-events:none}
+.doc .dgrid.combo figure:nth-child(3n+1)::after{content:"+"}
+.doc .dgrid.combo figure:nth-child(3n+2)::after{content:"="}
+.doc .xflow{max-width:620px}
+.doc .xflow svg{width:100%;height:auto;display:block;overflow:visible}
 .doc .dgrid{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:12px;align-items:start}
 @media (max-width:700px){ .doc .dgrid{grid-template-columns:repeat(2,minmax(0,1fr))} }
 @media (max-width:420px){ .doc .dgrid{grid-template-columns:1fr} }
+@media (max-width:700px){ .doc .dgrid.combo{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:24px} .doc .dgrid.combo figure::after{font-size:20px !important;right:-20px !important;width:16px !important;top:calc(50% - 22px) !important} .doc .dgrid.combo figcaption{font-size:11.5px} }
 .doc .dgrid figure{margin:0}
 .doc .dyt{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000}
 .doc .dyt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -585,10 +593,12 @@ tr:hover .rowact,.rowact:focus-within{opacity:1}
 .ptoc a.tg:hover{background:var(--hover);color:var(--accent)}
 .ptoc a.tg.port,.ptoc a.tg.port:hover{color:var(--t-pc)}
 .ptoc .tg:first-child{margin-top:0}
-.ptoc a{display:block;color:var(--muted);text-decoration:none;padding:5px 10px;border-left:2px solid var(--line);line-height:1.4}
+.ptoc a{display:block;color:var(--muted);text-decoration:none;padding:5px 10px;border-left:2px solid var(--line);line-height:1.4;font-weight:600}
 .ptoc a:hover{color:var(--ink)}
-.ptoc a.on{color:var(--ink);border-left-color:var(--accent);font-weight:600}
-.ptoc a.sub{padding-left:22px;font-size:12.5px;display:none}
+.ptoc a.par{color:var(--ink)}
+.ptoc a.on{color:var(--ink);border-left-color:var(--accent)}
+.ptoc a.sub{padding:3px 10px 3px 24px;font-size:12.5px;font-weight:400;color:var(--muted);opacity:.85;display:none}
+.ptoc a.sub.on{opacity:1;color:var(--ink);font-weight:600}
 .ptoc a.sub.show{display:block}
 .doc h2.rh,.doc h3{scroll-margin-top:16px}
 .doc figure{margin:6px 0;display:flex;flex-direction:column;gap:6px}
@@ -4476,7 +4486,9 @@ function docHTML(blocks){
   const fig=b=>`<figure class="zf" data-zm="${esc(JSON.stringify({media:b.media||null,image:b.image||"",caption:b.caption||""}))}" title="눌러서 크게 보기">${mediaHTML({media:b.media,image:b.image},1600)}${b.caption?`<figcaption>${esc(b.caption)}</figcaption>`:""}</figure>`;
   const out=[]; let run=[];
   const cols=n=>n%3===0?3:(n===2||n===4)?2:Math.min(n,3);
-  const flushRun=()=>{ if(!run.length) return; out.push(run.length>1?`<div class="dgrid" style="--cols:${cols(run.length)}">${run.map(fig).join("")}</div>`:fig(run[0])); run=[]; };
+  /* 3개씩 묶음이고 셋째 그림 설명이 "연계"로 시작하면: 첫째 + 둘째 = 셋째 표시 */
+  const isCombo=r=>r.length%3===0 && r.every((b,i)=>i%3!==2 || /^\s*연계/.test(b.caption||""));
+  const flushRun=()=>{ if(!run.length) return; out.push(run.length>1?`<div class="dgrid${isCombo(run)?" combo":""}" style="--cols:${cols(run.length)}">${run.map(fig).join("")}</div>`:fig(run[0])); run=[]; };
   blocks.forEach(b=>{
     if(b.t==="text"){ flushRun(); out.push(resumeHTML(b.text)); }
     else if(b.media||b.image) run.push(b);
@@ -4519,6 +4531,23 @@ function enhanceDoc(root){
     p.innerHTML.split("\n").forEach(l=>{ const m=l.match(/^(문제|해결|효과|결과)\s*:\s*([\s\S]*)$/), r=mk("div","rln");
       r.innerHTML=m?`<span class="rtag ${TAG[m[1]]}">${m[1]}</span><span>${m[2]}</span>`:`<span></span><span>${l}</span>`; box.append(r); });
     p.replaceWith(box); });
+  /* 3-1) 머리가 "시작 | 후속"인 표는 엇갈리는 화살표 그림(시작마다 모든 후속으로) */
+  root.querySelectorAll("table.rtable").forEach(tb=>{
+    const hs=[...tb.querySelectorAll("thead th")].map(x=>x.textContent.trim()); if(hs.length!==2 || hs[0]!=="시작" || hs[1]!=="후속") return;
+    const rows=[...tb.querySelectorAll("tbody tr")].map(tr=>[...tr.children].map(td=>td.textContent.trim()));
+    const L=rows.map(r=>r[0]).filter(Boolean), R=rows.map(r=>r[1]).filter(Boolean); if(!L.length || !R.length) return;
+    const n=Math.max(L.length,R.length), BW=170, BH=40, GAP=36, W=600, top=30, H=top+n*BH+(n-1)*GAP+6;
+    const y=(i,c)=>top+(n-c)*(BH+GAP)/2+i*(BH+GAP)+BH/2;
+    const col=i=>["var(--t-mon)","var(--t-level)","var(--t-pc)","var(--t-theme)"][i%4];
+    const esc2=t=>t.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+    let g=`<text x="${BW/2}" y="16" text-anchor="middle" font-size="14" font-weight="700" fill="var(--t-level)">시작</text><text x="${W-BW/2}" y="16" text-anchor="middle" font-size="14" font-weight="700" fill="var(--t-mon)">후속</text>`;
+    L.forEach((_,i)=>R.forEach((_,j)=>{ g+=`<line x1="${BW}" y1="${y(i,L.length)}" x2="${W-BW-6}" y2="${y(j,R.length)}" stroke="${col(j)}" stroke-width="2.2" marker-end="url(#xa${j%4})"/>`; }));
+    const box=(x,yc,t)=>`<rect x="${x}" y="${yc-BH/2}" width="${BW}" height="${BH}" rx="8" fill="var(--bg)" stroke="var(--line)"/><text x="${x+BW/2}" y="${yc+5}" text-anchor="middle" font-size="14" fill="var(--ink)">${esc2(t)}</text>`;
+    L.forEach((t,i)=>g+=box(0,y(i,L.length),t)); R.forEach((t,j)=>g+=box(W-BW,y(j,R.length),t));
+    const defs=[0,1,2,3].map(k=>`<marker id="xa${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${col(k)}"/></marker>`).join("");
+    const wrap=mk("div","xflow"); wrap.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc2(hs.join(" → "))}: ${esc2(L.join(", "))} → ${esc2(R.join(", "))}"><defs>${defs}</defs>${g}</svg>`;
+    (tb.closest(".rtw")||tb).replaceWith(wrap);
+  });
   /* 4) 첫 칸이 "항목"인 3칸 이상 표는 항목마다 카드 */
   root.querySelectorAll("table.rtable").forEach(tb=>{
     const hs=[...tb.querySelectorAll("thead th")].map(x=>x.textContent.trim()); if(hs[0]!=="항목" || hs.length<3) return;
@@ -4575,7 +4604,7 @@ function tocSpy(){
   for(const a of links){ const h=document.getElementById(a.dataset.toc); if(h && h.getBoundingClientRect().top<=innerHeight*0.3) cur=a; }
   if(!cur) cur=links[0];
   const topId=cur ? (cur.dataset.top||cur.dataset.toc) : "";
-  links.forEach(a=>{ a.classList.toggle("on", a===cur || (!!cur && cur.dataset.top===a.dataset.toc));
+  links.forEach(a=>{ a.classList.toggle("on", a===cur); a.classList.toggle("par", !!cur && cur.dataset.top===a.dataset.toc);
     if(a.classList.contains("sub")) a.classList.toggle("show", a.dataset.top===topId); });
 }
 let tocRaf=0;
