@@ -562,12 +562,14 @@ tr:hover .rowact,.rowact:focus-within{opacity:1}
 .doc ul.rl ul.rl ul.rl{list-style:square}
 .doc a{color:var(--accent)}
 .doc .rtw{overflow-x:auto}
-.doc table.rtable{border-collapse:collapse;width:100%;min-width:0;font-size:14px;line-height:1.65}
+.doc table.rtable{border-collapse:collapse;width:auto;max-width:100%;min-width:0;font-size:14px;line-height:1.65}
 .doc table.rtable th,.doc table.rtable td{border:1px solid var(--line);padding:8px 10px;vertical-align:top;text-align:left}
 .doc table.rtable th{background:var(--hover);font-weight:600;white-space:nowrap}
 .doc table.rtable th,.doc table.rtable td{word-break:keep-all;overflow-wrap:break-word}
 .doc table.rtable td:first-child{font-weight:600;min-width:6.5em}
-.doc .dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:start}
+.doc .dgrid{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:12px;align-items:start}
+@media (max-width:700px){ .doc .dgrid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:420px){ .doc .dgrid{grid-template-columns:1fr} }
 .doc .dgrid figure{margin:0}
 .doc .dyt{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000}
 .doc .dyt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -579,7 +581,9 @@ tr:hover .rowact,.rowact:focus-within{opacity:1}
   .ptoc:not([hidden]){display:flex;flex-direction:column;gap:2px;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;font-size:13.5px;padding:4px 0}
   .pbody:has(.ptoc[hidden]){display:block}
 }
-.ptoc .tg{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;color:var(--accent);margin:12px 0 4px;padding-left:10px}
+.ptoc a.tg{display:block;font-size:15.5px;font-weight:800;letter-spacing:-.01em;color:var(--accent);margin:16px 0 6px;padding:4px 10px;border-left:0;border-radius:6px}
+.ptoc a.tg:hover{background:var(--hover);color:var(--accent)}
+.ptoc a.tg.port,.ptoc a.tg.port:hover{color:var(--t-pc)}
 .ptoc .tg:first-child{margin-top:0}
 .ptoc a{display:block;color:var(--muted);text-decoration:none;padding:5px 10px;border-left:2px solid var(--line);line-height:1.4}
 .ptoc a:hover{color:var(--ink)}
@@ -1376,7 +1380,9 @@ function mediaUrls(md, w){
   const id = md.id, sz = `w_${w},c_limit`;
   /* 영상·움짤은 크기 하나(SD 640px)만 만들어 썸네일과 크게 보기에 같이 씀 → 변환 크레딧 절약 */
   const vz = "w_640,c_limit";
-  if (md.rt==="video") return {kind:"video", src:`${base}q_auto,${vz}/${id}.mp4`, poster:`${base}so_0,${vz}/${id}.jpg`, orig:md.orig||`${base}${id}.${md.fmt||"mp4"}`};
+  /* 예전에 브라우저에서 바꿔 올린 움짤 영상은 첫 프레임이 흰색 → 앞 0.1초를 잘라서 보여 줌 */
+  const so = md.rt==="video" && md.orig && !md.cv ? "so_0.1," : "";
+  if (md.rt==="video") return {kind:"video", src:`${base}${so}q_auto,${vz}/${id}.mp4`, poster:`${base}${so?"so_0.3":"so_0"},${vz}/${id}.jpg`, orig:md.orig||`${base}${id}.${md.fmt||"mp4"}`};
   /* 움직이는 WEBP가 이미지로 올라가 있으면 (변환 없이) 원본 그대로 보여 줌: Cloudinary 변환 시 잘리는 문제 회피 */
   if (md.anim && /webp/i.test(md.fmt||"")) return {kind:"img", src:`${base}${id}.webp`, orig:`${base}${id}.webp`};
   if (md.anim)         return {kind:"video", src:`${base}q_auto,${vz}/${id}.mp4`, poster:`${base}pg_1,${vz}/${id}.jpg`, orig:`${base}${id}.${md.fmt||"gif"}`};
@@ -4187,9 +4193,9 @@ async function animToVideo(file, onp){
   const f0=(await dec.decode({frameIndex:0})).image;
   const k=Math.min(1, 960/Math.max(f0.displayWidth,f0.displayHeight));
   const W=Math.max(2,Math.round(f0.displayWidth*k/2)*2), H=Math.max(2,Math.round(f0.displayHeight*k/2)*2);
-  f0.close();
   const c=document.createElement("canvas"); c.width=W; c.height=H; const g=c.getContext("2d");
-  g.fillStyle="#fff"; g.fillRect(0,0,W,H);
+  /* 녹화 시작 전에 첫 장면을 미리 그려 둠 (예전엔 흰 화면이 첫 프레임으로 들어가 반복 재생 때마다 번쩍였음) */
+  g.fillStyle="#fff"; g.fillRect(0,0,W,H); g.drawImage(f0,0,0,W,H); f0.close();
   const rec=new MediaRecorder(c.captureStream(30),{mimeType:mime, videoBitsPerSecond:3000000});
   const chunks=[]; rec.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
   const stopped=new Promise(res=>rec.onstop=res);
@@ -4224,7 +4230,7 @@ async function prepUpload(target, file, onp){
     }
   }
   const res=await cloudUpload(target, send, rt, p=>onp(`업로드 ${p}%`));
-  return {cloud:target.cloudName, rt:res.resource_type||rt, id:res.public_id, fmt:res.format||"", anim:(res.resource_type||rt)==="image"&&anim, bytes:res.bytes||send.size, ...(orig?{orig}:{})};
+  return {cloud:target.cloudName, rt:res.resource_type||rt, id:res.public_id, fmt:res.format||"", anim:(res.resource_type||rt)==="image"&&anim, bytes:res.bytes||send.size, ...(orig?{orig}:{}), ...(send!==file&&rt==="video"?{cv:1}:{})};
 }
 async function upload(file){
   const target=upTarget();
@@ -4469,7 +4475,8 @@ function resumeHTML(t){
 function docHTML(blocks){
   const fig=b=>`<figure class="zf" data-zm="${esc(JSON.stringify({media:b.media||null,image:b.image||"",caption:b.caption||""}))}" title="눌러서 크게 보기">${mediaHTML({media:b.media,image:b.image},1600)}${b.caption?`<figcaption>${esc(b.caption)}</figcaption>`:""}</figure>`;
   const out=[]; let run=[];
-  const flushRun=()=>{ if(!run.length) return; out.push(run.length>1?`<div class="dgrid">${run.map(fig).join("")}</div>`:fig(run[0])); run=[]; };
+  const cols=n=>n%3===0?3:(n===2||n===4)?2:Math.min(n,3);
+  const flushRun=()=>{ if(!run.length) return; out.push(run.length>1?`<div class="dgrid" style="--cols:${cols(run.length)}">${run.map(fig).join("")}</div>`:fig(run[0])); run=[]; };
   blocks.forEach(b=>{
     if(b.t==="text"){ flushRun(); out.push(resumeHTML(b.text)); }
     else if(b.media||b.image) run.push(b);
@@ -4554,7 +4561,7 @@ function buildToc(){
   groups.forEach(([label,sel])=>{
     const root=$(sel); if(!root || root.closest("[hidden]")) return;
     const hs=[...root.querySelectorAll(":scope > h2.rh, :scope > h3")]; if(!hs.some(h=>h.tagName==="H2")) return;
-    const pc=sel==="#pPort"?" port":""; html+=`<div class="tg${pc}">${label}</div>`; let top="";
+    const pc=sel==="#pPort"?" port":""; html+=`<a href="#" class="tg${pc}" data-sec="${sel==="#pPort"?"secPort":"secAbout"}">${label}</a>`; let top="";
     hs.forEach(h=>{ const id="ps-"+(++n); h.id=id;
       if(h.tagName==="H2"){ top=id; html+=`<a href="#" class="${pc.trim()}" data-toc="${id}">${esc(h.textContent)}</a>`; }
       else if(top) html+=`<a href="#" class="sub${pc}" data-toc="${id}" data-top="${top}">${esc(h.textContent)}</a>`; });
@@ -4585,7 +4592,8 @@ document.addEventListener("click",e=>{ const a=e.target.closest&&e.target.closes
   const hs=[...root.querySelectorAll(".doc h2, .doc h3")], norm=t=>t.replace(/\s+/g," ").trim();
   const h=hs.find(x=>norm(x.textContent)===want)||hs.find(x=>norm(x.textContent).includes(want));
   if(h) h.scrollIntoView({behavior:"smooth",block:"start"}); });
-$("#pToc").addEventListener("click",e=>{ const a=e.target.closest("[data-toc]"); if(!a) return; e.preventDefault();
+$("#pToc").addEventListener("click",e=>{ const g=e.target.closest("[data-sec]"); if(g){ e.preventDefault(); const sec=document.getElementById(g.dataset.sec); if(sec) sec.scrollIntoView({behavior:"smooth",block:"start"}); return; }
+  const a=e.target.closest("[data-toc]"); if(!a) return; e.preventDefault();
   const h=document.getElementById(a.dataset.toc); if(h) h.scrollIntoView({behavior:"smooth",block:"start"}); });
 function slideMediaHTML(it, big){
   if(!it) return "";

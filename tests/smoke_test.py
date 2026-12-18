@@ -629,7 +629,7 @@ def main():
         tbl = tbl and pg.evaluate("()=>{const t=document.querySelector('#pDoc table.rtable');return t.getBoundingClientRect().width<=document.querySelector('#pDoc').getBoundingClientRect().width+1}")
         lnk = pg.locator('#pDoc a[href="https://youtu.be/abcdefghijk"]').count() == 1
         yt = "start=101" in (pg.get_attribute("#pDoc .dyt iframe", "src") or "")
-        toc_vis = pg.is_visible("#pToc")
+        toc_vis = pg.is_visible("#pToc") and pg.locator('#pToc a.tg[data-sec="secAbout"]').count() == 1
         lay = (pg.locator("#pDoc .rtl .when", has_text="2020.01").count() == 1 and pg.locator("#pDoc .rtl .sep").count() == 1
                and pg.locator("#pDoc .cbx.res").count() == 1 and pg.locator("#pDoc .rln .rtag.prob").count() == 1
                and pg.locator("#pDoc .rcards .rcard").count() == 1)
