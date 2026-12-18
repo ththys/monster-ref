@@ -403,7 +403,7 @@ tr:hover .rowact,.rowact:focus-within{opacity:1}
 .lightbox .lbbar a,.lightbox .lbbar button{color:#fff;background:none;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:5px 10px;text-decoration:none;font-size:13px}
 
 /* 방문자용 포트폴리오 화면 */
-.pub{display:flex;flex-direction:column;gap:20px;max-width:1240px;margin:0 auto;padding-bottom:40px}
+.pub{display:flex;flex-direction:column;gap:20px;max-width:1560px;margin:0 auto;padding-bottom:40px}
 .pvbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--t-sys-bg);color:var(--t-sys);border:1px solid var(--t-sys);border-radius:8px;padding:8px 12px;font-size:13px;font-weight:500}
 .phead{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-top:12px}
 .phead .eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
@@ -437,6 +437,8 @@ tr:hover .rowact,.rowact:focus-within{opacity:1}
 .psec{display:flex;flex-direction:column;gap:16px;scroll-margin-top:56px;padding-top:8px}
 /* 방문자 화면: 이력서·포트폴리오를 서로 다른 카드로 */
 .pmain{display:flex;flex-direction:column;gap:44px;min-width:0}
+.pmain .doc{max-width:none}
+.pmain .doc p,.pmain .doc .rlab,.pmain .doc ul.rl{max-width:1100px}
 .pmain > .psec{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:14px;padding:26px 34px 38px;scroll-margin-top:16px}
 .pmain > #secPort{border-top-color:var(--t-pc)}
 .pmain > .psec > .sh{align-items:baseline;gap:12px;padding-bottom:16px;margin-bottom:6px;border-bottom:1px solid var(--line)}
@@ -517,6 +519,12 @@ tr:hover .rowact,.rowact:focus-within{opacity:1}
 .doc p{margin:0;white-space:pre-wrap}
 .doc h2.rh{margin:26px 0 0;padding-top:18px;border-top:1px solid var(--line);font-size:23px;letter-spacing:-.015em}
 .doc h2.rh:first-child{margin-top:0;padding-top:0;border-top:0}
+.doc .rlab{font-weight:700}
+.doc .rlab + .rind{margin-top:-10px}
+.doc .rind{display:flex;flex-direction:column;gap:8px;padding:2px 0 2px 16px;margin-left:3px;border-left:2px solid var(--line);min-width:0}
+.doc .rind:empty{display:none}
+.doc hr.rhr{border:0;border-top:3px double var(--muted);margin:22px 0 8px;opacity:.7}
+.doc hr.rhr + h2.rh{border-top:0;padding-top:0;margin-top:0}
 .doc h2.rh + h3{margin-top:0}
 .doc ul.rl{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:2px}
 .doc ul.rl ul.rl{margin-top:2px;list-style:circle}
@@ -526,7 +534,8 @@ tr:hover .rowact,.rowact:focus-within{opacity:1}
 .doc table.rtable{border-collapse:collapse;width:100%;min-width:0;font-size:14px;line-height:1.65}
 .doc table.rtable th,.doc table.rtable td{border:1px solid var(--line);padding:8px 10px;vertical-align:top;text-align:left}
 .doc table.rtable th{background:var(--hover);font-weight:600;white-space:nowrap}
-.doc table.rtable td:first-child{font-weight:600}
+.doc table.rtable th,.doc table.rtable td{word-break:keep-all;overflow-wrap:break-word}
+.doc table.rtable td:first-child{font-weight:600;min-width:6.5em}
 .doc .dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:start}
 .doc .dgrid figure{margin:0}
 .doc .dyt{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000}
@@ -550,6 +559,8 @@ tr:hover .rowact,.rowact:focus-within{opacity:1}
 .doc figure{margin:6px 0;display:flex;flex-direction:column;gap:6px}
 .doc figure img,.doc figure video{width:100%;max-width:100%;border-radius:10px;display:block;background:var(--hover)}
 .doc figcaption{font-size:13px;color:var(--muted);text-align:center}
+.doc figure.zf img,.doc figure.zf video{cursor:zoom-in;transition:filter .12s}
+.doc figure.zf:hover img,.doc figure.zf:hover video{filter:brightness(1.08)}
 .docbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px 22px}
 /* 블록 편집기 */
 .ed{display:flex;flex-direction:column;gap:0}
@@ -4383,7 +4394,7 @@ function aboutBlocks(P){
 function ytStart(u){ try{ const x=new URL(u), t=x.searchParams.get("t")||x.searchParams.get("start")||""; if(/^\d+$/.test(t)) return +t;
   const m=t.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/); return m?((+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0)):0; }catch{ return 0; } }
 function resumeHTML(t){
-  const out=[]; let para=[], lv=0, tbl=[];
+  const out=[]; let para=[], lv=0, tbl=[], ind=false;
   const inl=s=>esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")
     .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,(_,a,u)=>`<a href="${u}" target="_blank" rel="noopener">${a}</a>`)
     .replace(/\[([^\]]+)\]\(#([^)]+)\)/g,(_,a,h)=>`<a href="#" class="jump" data-jump="${h.trim()}">${a}</a>`);
@@ -4394,7 +4405,12 @@ function resumeHTML(t){
     const cell=(c,tag)=>`<${tag}>${inl(c).replace(/&lt;br\s*\/?&gt;/gi,"<br>")}</${tag}>`;
     out.push(`<div class="rtw"><table class="rtable"><thead><tr>${rows[0].map(c=>cell(c,"th")).join("")}</tr></thead><tbody>${rows.slice(1).map(r=>`<tr>${r.map(c=>cell(c,"td")).join("")}</tr>`).join("")}</tbody></table></div>`);
     tbl=[]; };
+  /* **이름** 만 있는 줄은 이름표, 그 아래 내용은 다음 이름표·제목·구분선까지 들여씀 */
+  const endInd=()=>{ if(ind){ flushT(); flush(); closeTo(0); out.push("</div>"); ind=false; } };
   String(t||"").split("\n").forEach(line=>{
+    if(/^\*\*[^*]+\*\*\s*$/.test(line.trim()) && !/^\s/.test(line)){ flushT(); flush(); closeTo(0); endInd();
+      out.push(`<div class="rlab">${inl(line.trim())}</div><div class="rind">`); ind=true; return; }
+    if(/^#{1,3}\s+/.test(line) || /^\s*-{3,}\s*$/.test(line)){ flushT(); flush(); closeTo(0); endInd(); }
     if(/^\s*\|/.test(line)){ flush(); closeTo(0); tbl.push(line); return; }
     flushT();
     const m=line.match(/^([ \t\u3000]*)[-•·]\s+(.*)$/);
@@ -4407,17 +4423,18 @@ function resumeHTML(t){
     }
     closeTo(0);
     const yt=/^\s*https?:\/\/\S+\s*$/.test(line) ? ytId(line.trim()) : "";
-    if(yt){ flush(); const st=ytStart(line.trim()); out.push(`<div class="dyt"><iframe src="https://www.youtube-nocookie.com/embed/${esc(yt)}${st?`?start=${st}`:""}" title="영상" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`); }
+    if(/^\s*-{3,}\s*$/.test(line)){ flush(); out.push(`<hr class="rhr">`); }
+    else if(yt){ flush(); const st=ytStart(line.trim()); out.push(`<div class="dyt"><iframe src="https://www.youtube-nocookie.com/embed/${esc(yt)}${st?`?start=${st}`:""}" title="영상" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`); }
     else if(/^#\s+/.test(line)){ flush(); out.push(`<h2 class="rh">${inl(line.replace(/^#\s+/,""))}</h2>`); }
     else if(/^#{2,3}\s+/.test(line)){ flush(); out.push(`<h3>${inl(line.replace(/^#{2,3}\s+/,""))}</h3>`); }
     else if(!line.trim()){ flush(); }
     else para.push(line);
   });
-  flushT(); closeTo(0); flush(); return out.join("");
+  flushT(); closeTo(0); flush(); endInd(); return out.join("");
 }
 /* 이미지 블록이 연달아 있으면 옆으로 나란히 */
 function docHTML(blocks){
-  const fig=b=>`<figure>${mediaHTML({media:b.media,image:b.image},1600)}${b.caption?`<figcaption>${esc(b.caption)}</figcaption>`:""}</figure>`;
+  const fig=b=>`<figure class="zf" data-zm="${esc(JSON.stringify({media:b.media||null,image:b.image||"",caption:b.caption||""}))}" title="눌러서 크게 보기">${mediaHTML({media:b.media,image:b.image},1600)}${b.caption?`<figcaption>${esc(b.caption)}</figcaption>`:""}</figure>`;
   const out=[]; let run=[];
   const flushRun=()=>{ if(!run.length) return; out.push(run.length>1?`<div class="dgrid">${run.map(fig).join("")}</div>`:fig(run[0])); run=[]; };
   blocks.forEach(b=>{
@@ -4476,6 +4493,12 @@ function tocSpy(){
 }
 let tocRaf=0;
 addEventListener("scroll",()=>{ if(tocRaf) return; tocRaf=requestAnimationFrame(()=>{ tocRaf=0; tocSpy(); }); }, {passive:true});
+/* 이력서·포트폴리오 그림을 누르면 크게(원본) 보기 */
+document.addEventListener("click",e=>{ const f=e.target.closest&&e.target.closest(".doc figure.zf[data-zm]"); if(!f || e.target.closest("a,button,video[controls]")) return;
+  let m; try{ m=JSON.parse(f.dataset.zm); }catch{ return; }
+  const lb=$("#lightbox");
+  lb.innerHTML=`<div class="lb">${mediaHTML({media:m.media,image:m.image},1600,true)}<div class="lbbar">${m.caption?`<span>${esc(m.caption)}</span>`:""}<button type="button" id="lbClose">닫기</button></div></div>`;
+  lb.hidden=false; lb.querySelectorAll("video").forEach(v=>{ v.muted=true; const p=v.play&&v.play(); if(p) p.catch(()=>{}); }); });
 /* 글 안의 [글자](#제목) 링크: 같은 화면의 그 제목으로 이동 */
 document.addEventListener("click",e=>{ const a=e.target.closest&&e.target.closest("a[data-jump]"); if(!a) return; e.preventDefault();
   const want=a.dataset.jump.replace(/\s+/g," ").trim(), root=a.closest("#publicView,.docbox")||document;
@@ -4683,7 +4706,7 @@ function openAboutForm(key){
   sc.innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="fTitle" style="width:min(860px,100%)">
     <header><h2 id="fTitle">${D.label} 작성</h2><button type="button" class="iconbtn" id="fClose" aria-label="닫기">✕</button></header>
     <form id="aform" novalidate style="grid-template-columns:1fr;gap:8px">
-      <p class="edhint" style="margin:0">글 칸에서 <b># 제목</b>은 큰 제목, <b>## 제목</b>은 소제목, <b>- </b>로 시작하면 목록(앞에 띄어쓰기 2칸마다 한 단계 안), <b>**글자**</b>는 굵게, <b>[글자](주소)</b>는 링크, 유튜브 주소만 한 줄에 쓰면 영상, <b>| 칸 | 칸 |</b> 줄은 표(첫 줄이 머리, 칸 안 줄바꿈은 &lt;br&gt;)가 돼요. 이미지를 연달아 넣으면 옆으로 나란히 보여요. 이미지·움짤은 블록 사이의 <b>+ 이미지</b>로 넣거나, 글 칸에 바로 붙여 넣기(Ctrl+V)·끌어 놓기 하면 그 아래에 들어가요.</p>
+      <p class="edhint" style="margin:0">글 칸에서 <b># 제목</b>은 큰 제목, <b>## 제목</b>은 소제목, <b>- </b>로 시작하면 목록(앞에 띄어쓰기 2칸마다 한 단계 안), <b>**글자**</b>는 굵게, <b>[글자](주소)</b>는 링크, 유튜브 주소만 한 줄에 쓰면 영상, <b>| 칸 | 칸 |</b> 줄은 표(첫 줄이 머리, 칸 안 줄바꿈은 &lt;br&gt;), <b>---</b> 만 쓴 줄은 구분선이 돼요. 이미지를 연달아 넣으면 옆으로 나란히 보여요. 이미지·움짤은 블록 사이의 <b>+ 이미지</b>로 넣거나, 글 칸에 바로 붙여 넣기(Ctrl+V)·끌어 놓기 하면 그 아래에 들어가요.</p>
       <div class="ed" id="edList"></div>
       <input id="edFile" type="file" multiple accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm" hidden>
       <div class="err" id="fErr" hidden></div>

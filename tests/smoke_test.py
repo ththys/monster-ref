@@ -613,14 +613,14 @@ def main():
         d = ".docbox .doc"
         check("이력서: 이름·큰 제목·굵게·Tab으로 한 단계 안 목록",
               named and tabbed and pg.locator(f"{d} h2.rh").count() == 1 and pg.locator(f"{d} b", has_text="기획 경력").count() == 1
-              and pg.locator(f"{d} ul.rl ul.rl li", has_text="기간").count() == 1,
+              and pg.locator(f"{d} ul.rl ul.rl li", has_text="기간").count() == 1 and pg.locator(f"{d} .rind ul.rl").count() >= 1,
               f"{named} {tabbed} " + pg.inner_html(d)[:200])
 
         # 8-3) 이력서: 표·링크·유튜브·왼쪽 목차
         pg.click("[data-wabout]"); pg.wait_for_timeout(200)
         ta = pg.locator("#edList textarea").first
         ta.click(); pg.keyboard.press("Control+End")
-        ta.press_sequentially("\n\n# 두번째\n## 소제목\n| 항목 | 목적 |\n| 가 | 나<br>다 |\n[영상](https://youtu.be/abcdefghijk)\n[두번째로](#두번째)\nhttps://youtu.be/abcdefghijk?t=101")
+        ta.press_sequentially("\n\n# 두번째\n## 소제목\n| 항목 | 목적 |\n| 가 | 나<br>다 |\n[영상](https://youtu.be/abcdefghijk)\n[두번째로](#두번째)\n---\nhttps://youtu.be/abcdefghijk?t=101")
         pg.click("#fSave"); pg.wait_for_timeout(300)
         pg.set_viewport_size({"width": 1300, "height": 900})
         pg.click("[data-wpreview]"); pg.wait_for_timeout(400)
@@ -630,11 +630,21 @@ def main():
         lnk = pg.locator('#pDoc a[href="https://youtu.be/abcdefghijk"]').count() == 1
         yt = "start=101" in (pg.get_attribute("#pDoc .dyt iframe", "src") or "")
         toc_vis = pg.is_visible("#pToc")
-        jump = pg.locator('#pDoc a[data-jump="두번째"]').count() == 1
+        jump = pg.locator('#pDoc a[data-jump="두번째"]').count() == 1 and pg.locator('#pDoc hr.rhr').count() == 1
         check("이력서: 표·링크·유튜브·왼쪽 목차", toc_n == 3 and tbl and lnk and yt and toc_vis and jump, f"{toc_n} {tbl} {lnk} {yt} {toc_vis} {jump}")
         pg.set_viewport_size({"width": 500, "height": 900}); pg.wait_for_timeout(100)
         check("이력서: 좁은 화면에선 목차 숨김", not pg.is_visible("#pToc"))
         pg.click("#pvBack"); pg.wait_for_timeout(200); pg.set_viewport_size({"width": 1400, "height": 900})
+        # 8-4) 이력서 그림: 누르면 크게 보기
+        pg.click("[data-wabout]"); pg.wait_for_timeout(200)
+        pg.set_input_files("#edFile", png); pg.wait_for_timeout(500)
+        pg.click("#fSave"); pg.wait_for_timeout(300)
+        pg.click("[data-wpreview]"); pg.wait_for_timeout(400)
+        pg.locator("#pDoc figure.zf").first.click(); pg.wait_for_timeout(200)
+        zoom = pg.is_visible("#lightbox") and pg.locator("#lightbox img").count() == 1
+        pg.keyboard.press("Escape"); pg.wait_for_timeout(100)
+        check("이력서: 그림 누르면 크게 보기", zoom)
+        pg.click("#pvBack"); pg.wait_for_timeout(200)
 
         # 9) 폰 너비에서 가로 넘침 없음
         pg.set_viewport_size({"width": 390, "height": 800}); pg.wait_for_timeout(200)
