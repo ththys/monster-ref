@@ -597,8 +597,13 @@ tr:hover .rowact,.rowact:focus-within{opacity:1}
 .ptoc a:hover{color:var(--ink)}
 .ptoc a.par{color:var(--ink)}
 .ptoc a.on{color:var(--ink);border-left-color:var(--accent)}
-.ptoc a.sub{padding:3px 10px 3px 24px;font-size:12.5px;font-weight:400;color:var(--muted);opacity:.85;display:none}
+.ptoc a.sub{position:relative;padding:3px 10px 3px 34px;font-size:12.5px;font-weight:400;color:var(--muted);opacity:.85;display:none}
+.ptoc a.sub::before{content:"";position:absolute;left:21px;top:calc(50% - 2px);width:5px;height:5px;border-radius:50%;background:var(--muted);opacity:.6}
 .ptoc a.sub.on{opacity:1;color:var(--ink);font-weight:600}
+.ptoc a.sub.on::before{background:var(--accent);opacity:1}
+.ptoc a.sub.on.port::before{background:var(--t-pc)}
+.ptoc a:not(.sub):not(.tg) + a:not(.sub):not(.tg),.ptoc a.sub + a:not(.sub):not(.tg){margin-top:6px}
+.ptoc a.sub.show:last-of-type,.ptoc a.sub.show:has(+ a:not(.sub)){margin-bottom:4px}
 .ptoc a.sub.show{display:block}
 .doc h2.rh,.doc h3{scroll-margin-top:16px}
 .doc figure{margin:6px 0;display:flex;flex-direction:column;gap:6px}
