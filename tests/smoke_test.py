@@ -12,7 +12,7 @@ import http.server, os, shutil, socketserver, sys, tempfile, threading
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-EMPTY_CONFIG = 'window.REF_CONFIG = { firebase:{}, cloudinary:[], portfolio:{title:"자기소개서"}, editors:[] };\n'
+EMPTY_CONFIG = 'window.REF_CONFIG = { firebase:{}, cloudinary:[], portfolio:{title:"이력서"}, editors:[] };\n'
 
 
 def serve(dirpath):
@@ -601,6 +601,20 @@ def main():
         hid = pg.evaluate("()=>['mon','pc','sys','game','idea'].map(k=>document.getElementById('navg-'+k).hidden)")
         pg.click('.navtog[data-grp="sys"]'); pg.wait_for_timeout(100)
         check("메뉴 기본 접힘·눌러서 펼치기", hid == [False, True, True, True, True] and pg.is_visible('a[data-view="sysref-tree"]'), str(hid))
+
+        # 8-2) 이력서: 이름, 큰 제목·목록(Tab 들여쓰기)·굵게
+        pg.goto(url + "#portfolio"); pg.wait_for_timeout(300)
+        named = "이력서" in pg.text_content('a[data-view="portfolio"]')
+        pg.click("[data-wabout]"); pg.wait_for_timeout(200)
+        ta = pg.locator("#edList textarea").first
+        ta.click(); pg.keyboard.type("# 인사말\n**기획 경력**\n- 회사\n"); pg.keyboard.type("- 기간"); pg.keyboard.press("Tab")
+        tabbed = ta.input_value().endswith("\n  - 기간")
+        pg.click("#fSave"); pg.wait_for_timeout(300)
+        d = ".docbox .doc"
+        check("이력서: 이름·큰 제목·굵게·Tab으로 한 단계 안 목록",
+              named and tabbed and pg.locator(f"{d} h2.rh").count() == 1 and pg.locator(f"{d} b", has_text="기획 경력").count() == 1
+              and pg.locator(f"{d} ul.rl ul.rl li", has_text="기간").count() == 1,
+              f"{named} {tabbed} " + pg.inner_html(d)[:200])
 
         # 9) 폰 너비에서 가로 넘침 없음
         pg.set_viewport_size({"width": 390, "height": 800}); pg.wait_for_timeout(200)

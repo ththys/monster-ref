@@ -497,12 +497,18 @@ tr:hover .rowact,.rowact:focus-within{opacity:1}
 .carrow textarea{min-height:90px;resize:vertical;line-height:1.6}
 .carrow .ops{grid-column:1/-1;display:flex;gap:4px;justify-content:flex-end}
 @media (max-width:560px){.carrow{grid-template-columns:1fr}}
-/* 자기소개서 문서 */
+/* 이력서 문서 */
 .pvacts{gap:6px;flex-wrap:wrap}
 .doc{max-width:760px;display:flex;flex-direction:column;gap:14px;font-size:15.5px;line-height:1.9}
 .doc h3{margin:18px 0 0;font-size:19px;letter-spacing:-.01em}
 .doc h3:first-child{margin-top:0}
 .doc p{margin:0;white-space:pre-wrap}
+.doc h2.rh{margin:26px 0 0;padding-top:18px;border-top:1px solid var(--line);font-size:23px;letter-spacing:-.015em}
+.doc h2.rh:first-child{margin-top:0;padding-top:0;border-top:0}
+.doc h2.rh + h3{margin-top:0}
+.doc ul.rl{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:2px}
+.doc ul.rl ul.rl{margin-top:2px;list-style:circle}
+.doc ul.rl ul.rl ul.rl{list-style:square}
 .doc figure{margin:6px 0;display:flex;flex-direction:column;gap:6px}
 .doc figure img,.doc figure video{width:100%;max-width:100%;border-radius:10px;display:block;background:var(--hover)}
 .doc figcaption{font-size:13px;color:var(--muted);text-align:center}
@@ -941,14 +947,14 @@ span.mention{color:var(--t-sys);font-weight:600}
 <section class="pub" id="publicView" hidden>
   <div class="pvbar" id="pvBar" hidden><span>방문자 화면 미리보기 · 로그인하지 않은 사람에게 이렇게 보여요</span><button class="btn sm" id="pvBack" type="button">관리 화면으로</button></div>
   <header class="phead">
-    <div><div class="eyebrow">자기소개서</div><h1 id="pName">자기소개서</h1><p class="headline" id="pHeadline" hidden></p></div>
+    <div><div class="eyebrow">이력서</div><h1 id="pName">이력서</h1><p class="headline" id="pHeadline" hidden></p></div>
     <div style="display:flex;gap:6px;align-items:center"><button class="btn sm themebtn" type="button" data-themebtn aria-label="화면 밝기 바꾸기"></button><button class="btn sm" id="pubLogin" type="button">관리자 로그인</button></div>
   </header>
   <p class="intro" id="pIntro" hidden></p>
   <div class="contacts" id="pContacts" hidden></div>
-  <div class="pvacts pv-only"><button type="button" class="btn sm" data-pedit="profile">이름·연락처 수정</button><button type="button" class="btn sm primary" data-pedit="about">자기소개서 수정</button><button type="button" class="btn sm" data-pedit="port">포트폴리오 수정</button></div>
+  <div class="pvacts pv-only"><button type="button" class="btn sm" data-pedit="profile">이름·연락처 수정</button><button type="button" class="btn sm primary" data-pedit="about">이력서 수정</button><button type="button" class="btn sm" data-pedit="port">포트폴리오 수정</button></div>
   <section class="psec" id="secAbout">
-    <div class="sh" id="hAbout" hidden><h2>자기소개서</h2></div>
+    <div class="sh" id="hAbout" hidden><h2>이력서</h2></div>
     <article class="doc" id="pDoc"></article>
   </section>
   <section class="psec" id="secPort" hidden>
@@ -1014,7 +1020,7 @@ span.mention{color:var(--t-sys);font-weight:600}
         <button type="button" class="navh navtog" id="navEtc" data-grp="etc" aria-expanded="false" aria-controls="navEtcItems"><span>기타</span><span class="caret" aria-hidden="true">▸</span></button>
         <div id="navEtcItems" class="navgrp" hidden>
           <a href="#terms" data-view="terms" class="sub"><span>용어집</span><span class="n" id="nTerm"></span></a>
-          <a href="#portfolio" data-view="portfolio" class="sub"><span>자기소개서</span><span class="n" id="nWork" hidden></span></a>
+          <a href="#portfolio" data-view="portfolio" class="sub"><span>이력서</span><span class="n" id="nWork" hidden></span></a>
           <a href="#works" data-view="works" class="sub"><span>포트폴리오</span></a>
           <a href="#trash" data-view="trash" class="sub"><span>휴지통</span><span class="n" id="nTrash"></span></a>
         </div>
@@ -4322,26 +4328,49 @@ function careerHTML(c){
     ${lines.length?(bullets?`<ul>${lines.map(x=>`<li>${esc(x.replace(/^\s*[-•·*]\s+/,""))}</li>`).join("")}</ul>`:`<div class="txt">${esc(c.body)}</div>`):""}
   </div></div>`;
 }
-const DOCS={ about:{label:"자기소개서", blocks:"aboutBlocks", plain:"about"}, port:{label:"포트폴리오", blocks:"portBlocks", plain:"portText"} };
+const DOCS={ about:{label:"이력서", blocks:"aboutBlocks", plain:"about"}, port:{label:"포트폴리오", blocks:"portBlocks", plain:"portText"} };
 function docBlocks(P,key){ P=P||{}; if(key==="about") return aboutBlocks(P); return Array.isArray(P.portBlocks)?P.portBlocks:[]; }
 function aboutBlocks(P){
   P=P||{};
   if(Array.isArray(P.aboutBlocks)) return P.aboutBlocks;
   return P.about ? [{t:"text",text:P.about}] : [];
 }
+/* 이력서·포트폴리오 글: # 큰 제목, ## 소제목, - 목록(앞에 띄어쓰기 2칸마다 한 단계 안), **굵게** */
+function resumeHTML(t){
+  const out=[]; let para=[], lv=0;
+  const inl=s=>esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
+  const flush=()=>{ if(para.length){ out.push(`<p>${para.map(inl).join("\n")}</p>`); para=[]; } };
+  const closeTo=n=>{ while(lv>n){ out.push("</li></ul>"); lv--; } };
+  String(t||"").split("\n").forEach(line=>{
+    const m=line.match(/^([ \t\u3000]*)[-•·*]\s+(.*)$/);
+    if(m && !/^\*\*/.test(line.trim())){
+      flush();
+      const ind=m[1].replace(/\t|\u3000/g,"  ").length, want=Math.floor(ind/2)+1;
+      if(want>lv){ while(lv<want){ out.push(`<ul class="rl"><li>`); lv++; } }
+      else { closeTo(want); out.push("</li><li>"); }
+      out.push(inl(m[2])); return;
+    }
+    closeTo(0);
+    if(/^#\s+/.test(line)){ flush(); out.push(`<h2 class="rh">${inl(line.replace(/^#\s+/,""))}</h2>`); }
+    else if(/^#{2,3}\s+/.test(line)){ flush(); out.push(`<h3>${inl(line.replace(/^#{2,3}\s+/,""))}</h3>`); }
+    else if(!line.trim()){ flush(); }
+    else para.push(line);
+  });
+  closeTo(0); flush(); return out.join("");
+}
 function docHTML(blocks){
   return blocks.map(b=>{
-    if(b.t==="text") return aboutHTML(b.text);
+    if(b.t==="text") return resumeHTML(b.text);
     if(b.media||b.image) return `<figure>${mediaHTML({media:b.media,image:b.image},1600)}${b.caption?`<figcaption>${esc(b.caption)}</figcaption>`:""}</figure>`;
     return "";
   }).join("");
 }
 function renderPublic(){
   if($("#publicView").hidden) return;
-  const P=profile||{}, name=P.name||(CFG.portfolio&&CFG.portfolio.title)||"자기소개서";
+  const P=profile||{}, name=P.name||(CFG.portfolio&&CFG.portfolio.title)||"이력서";
   const admin = previewing && canEdit();
   document.body.classList.toggle("pv-admin", admin);
-  document.title = P.name ? `${P.name} · 자기소개서` : name;
+  document.title = P.name ? `${P.name} · 이력서` : name;
   $("#pName").textContent=name;
   const hl=$("#pHeadline"); hl.textContent=P.headline||""; hl.hidden=!P.headline;
   const it=$("#pIntro"); it.textContent=P.intro||""; it.hidden=!P.intro;
@@ -4350,7 +4379,7 @@ function renderPublic(){
   if(pio) pio.disconnect();
   const d=$("#pDoc");
   d.innerHTML = blocks.length ? docHTML(blocks)
-    : `<p class="ph-note">${admin?"자기소개서가 비어 있어요. ‘자기소개서 수정’을 눌러 글과 이미지를 넣어 주세요.":"준비 중이에요."}</p>`;
+    : `<p class="ph-note">${admin?"이력서가 비어 있어요. ‘이력서 수정’을 눌러 글과 이미지를 넣어 주세요.":"준비 중이에요."}</p>`;
   wireVideos(d,pio);
   /* 포트폴리오: 내용이 있을 때만 (관리자 미리보기에서는 빈 칸도) */
   const pb=docBlocks(P,"port"), sp=$("#secPort"), pp=$("#pPort");
@@ -4457,7 +4486,7 @@ function renderPortAdmin(key){
   $("#portAdmin").innerHTML=`
     <div class="ptool"><button type="button" class="btn primary edit-only" data-wabout="${key}">${D.label} 작성</button><button type="button" class="btn edit-only" data-wprof>이름·연락처</button><button type="button" class="btn" data-wpreview>방문자 화면 보기 · 바로 수정</button></div>
     <div class="pprof"><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><b>${esc(P.name||"이름 없음")}</b><span>${esc(P.headline||"방문자 화면 맨 위에 보일 이름·한 줄 소개·연락처를 ‘이름·연락처’에서 적어 주세요.")}</span></div></div>
-    <div class="docbox"><div class="doc">${blocks.length?docHTML(blocks):`<p class="ph-note">아직 비어 있어요. ‘${D.label} 작성’에서 글을 쓰고, 글 사이사이에 이미지·움짤을 넣을 수 있어요.${key==="port"?" 내용이 있으면 방문자 화면에서 자기소개서 아래에 보여요.":""}</p>`}</div></div>`;
+    <div class="docbox"><div class="doc">${blocks.length?docHTML(blocks):`<p class="ph-note">아직 비어 있어요. ‘${D.label} 작성’에서 글을 쓰고, 글 사이사이에 이미지·움짤을 넣을 수 있어요.${key==="port"?" 내용이 있으면 방문자 화면에서 이력서 아래에 보여요.":""}</p>`}</div></div>`;
   wireVideos($("#portAdmin"));
 }
 $("#portAdmin").addEventListener("click", async e=>{
@@ -4531,7 +4560,7 @@ function openProfileForm(){
     <form id="pform" novalidate>
       <div class="field"><label for="p_name">이름</label><input id="p_name" type="text" value="${esc(P.name)}" placeholder="홍길동"></div>
       <div class="field"><label for="p_head">한 줄 소개</label><input id="p_head" type="text" value="${esc(P.headline)}" placeholder="전투 기획자 · 보스 패턴과 전투 시스템"></div>
-      <div class="field full"><label for="p_intro">짧은 소개 (이름 아래, 선택)</label><textarea id="p_intro" style="min-height:70px" placeholder="한두 문장. 긴 글은 자기소개서에 적어 주세요">${esc(P.intro||"")}</textarea></div>
+      <div class="field full"><label for="p_intro">짧은 소개 (이름 아래, 선택)</label><textarea id="p_intro" style="min-height:70px" placeholder="한두 문장. 긴 글은 이력서에 적어 주세요">${esc(P.intro||"")}</textarea></div>
       <div class="field"><label for="p_layout">포트폴리오 기본 보기</label><select id="p_layout" style="border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:8px 10px"><option value="grid" ${(P.workLayout||"grid")==="grid"?"selected":""}>목록 (카드)</option><option value="slides" ${P.workLayout==="slides"?"selected":""}>슬라이드</option></select><small>방문자가 직접 바꿔 볼 수도 있어요</small></div>
       <div class="field full"><label for="p_contacts">연락처</label><textarea id="p_contacts" style="min-height:80px" placeholder="이메일 | name@example.com&#10;GitHub | https://github.com/…">${esc(P.contacts||"")}</textarea><small>한 줄에 하나씩, ‘이름 | 값’ 형식 · 방문자 화면에 그대로 공개돼요</small></div>
       <div class="err" id="fErr" hidden></div>
@@ -4547,7 +4576,7 @@ function openProfileForm(){
     catch(ex){ b.disabled=false; $("#fErr").hidden=false; $("#fErr").textContent=errMsg(ex); }
   };
 }
-/* 자기소개서 편집기: 글 블록과 이미지 블록을 원하는 순서로 */
+/* 이력서 편집기: 글 블록과 이미지 블록을 원하는 순서로 */
 let edBlocks=[];
 function openAboutForm(key){
   if(!canEdit()) return;
@@ -4558,7 +4587,7 @@ function openAboutForm(key){
   sc.innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="fTitle" style="width:min(860px,100%)">
     <header><h2 id="fTitle">${D.label} 작성</h2><button type="button" class="iconbtn" id="fClose" aria-label="닫기">✕</button></header>
     <form id="aform" novalidate style="grid-template-columns:1fr;gap:8px">
-      <p class="edhint" style="margin:0">글 칸에서 <b>## 제목</b>으로 시작하는 줄은 소제목이 돼요. 이미지·움짤은 블록 사이의 <b>+ 이미지</b>로 넣거나, 글 칸에 바로 붙여 넣기(Ctrl+V)·끌어 놓기 하면 그 아래에 들어가요.</p>
+      <p class="edhint" style="margin:0">글 칸에서 <b># 제목</b>은 큰 제목, <b>## 제목</b>은 소제목, <b>- </b>로 시작하면 목록(앞에 띄어쓰기 2칸마다 한 단계 안), <b>**글자**</b>는 굵게 돼요. 이미지·움짤은 블록 사이의 <b>+ 이미지</b>로 넣거나, 글 칸에 바로 붙여 넣기(Ctrl+V)·끌어 놓기 하면 그 아래에 들어가요.</p>
       <div class="ed" id="edList"></div>
       <input id="edFile" type="file" multiple accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm" hidden>
       <div class="err" id="fErr" hidden></div>
@@ -4570,6 +4599,19 @@ function openAboutForm(key){
   $("#fClose").onclick=$("#fCancel").onclick=closeForm;
   sc.onclick=e=>{ if(e.target===sc) closeForm(); };
   wireEdList();
+  /* 글 칸에서 Tab = 줄 앞에 띄어쓰기 2칸(목록 한 단계 안), Shift+Tab = 빼기 */
+  $("#edList").addEventListener("keydown",e=>{
+    const ta=e.target; if(e.key!=="Tab" || ta.tagName!=="TEXTAREA" || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+    e.preventDefault();
+    const v=ta.value, s=ta.selectionStart, en=ta.selectionEnd, ls=v.lastIndexOf("\n",s-1)+1;
+    const le=(()=>{ const i=v.indexOf("\n", Math.max(en-(en>s&&v[en-1]==="\n"?1:0), s)); return i<0?v.length:i; })();
+    const lines=v.slice(ls,le).split("\n");
+    let d0=0, dAll=0;
+    const nl=lines.map((l,i)=>{ let r; if(e.shiftKey){ const k=l.startsWith("  ")?2:l.startsWith(" ")?1:0; r=l.slice(k); if(i===0) d0=-k; dAll-=k; } else { r="  "+l; if(i===0) d0=2; dAll+=2; } return r; }).join("\n");
+    ta.value=v.slice(0,ls)+nl+v.slice(le);
+    ta.selectionStart=Math.max(ls, s+d0); ta.selectionEnd=Math.max(ls, en+dAll);
+    ta.dispatchEvent(new Event("input",{bubbles:true}));
+  });
   $("#aform").onsubmit=async e=>{
     e.preventDefault(); syncEd();
     if(edBlocks.some(b=>b.busy)){ $("#fErr").hidden=false; $("#fErr").textContent="업로드가 끝나면 저장할 수 있어요."; return; }
@@ -4753,7 +4795,7 @@ $("#exportBtn").addEventListener("click", async ()=>{
     const hasFile=o=>o.media||(o.image&&!o.image.startsWith("data:"));
     const targets=[...list.filter(hasFile).map(o=>({o,name:`${safeName(o.game)}_${safeName(o.name)}`,label:`${o.game} · ${o.name}`})),
                    ...wl.filter(hasFile).map(o=>({o,name:`portfolio_${safeName(o.title)}`,label:`포트폴리오 · ${o.title}`})),
-                   ...pf.aboutBlocks.map((o,k)=>({o:Object.assign(o,{id:o.id||("b"+k)}),k})).filter(x=>x.o.t!=="text"&&hasFile(x.o)).map(({o,k})=>({o,name:`자기소개서_${String(k+1).padStart(2,"0")}`,label:`자기소개서 이미지 ${k+1}`})),
+                   ...pf.aboutBlocks.map((o,k)=>({o:Object.assign(o,{id:o.id||("b"+k)}),k})).filter(x=>x.o.t!=="text"&&hasFile(x.o)).map(({o,k})=>({o,name:`이력서_${String(k+1).padStart(2,"0")}`,label:`이력서 이미지 ${k+1}`})),
                    ...pf.portBlocks.map((o,k)=>({o:Object.assign(o,{id:o.id||("p"+k)}),k})).filter(x=>x.o.t!=="text"&&hasFile(x.o)).map(({o,k})=>({o,name:`포트폴리오_${String(k+1).padStart(2,"0")}`,label:`포트폴리오 이미지 ${k+1}`}))];
     let done=0;
     for(const {o,name,label} of targets){
