@@ -616,6 +616,24 @@ def main():
               and pg.locator(f"{d} ul.rl ul.rl li", has_text="기간").count() == 1,
               f"{named} {tabbed} " + pg.inner_html(d)[:200])
 
+        # 8-3) 이력서: 표·링크·유튜브·왼쪽 목차
+        pg.click("[data-wabout]"); pg.wait_for_timeout(200)
+        ta = pg.locator("#edList textarea").first
+        ta.click(); pg.keyboard.press("Control+End")
+        ta.press_sequentially("\n\n# 두번째\n## 소제목\n| 항목 | 목적 |\n| 가 | 나<br>다 |\n[영상](https://youtu.be/abcdefghijk)\nhttps://youtu.be/abcdefghijk?t=101")
+        pg.click("#fSave"); pg.wait_for_timeout(300)
+        pg.set_viewport_size({"width": 1300, "height": 900})
+        pg.click("[data-wpreview]"); pg.wait_for_timeout(400)
+        toc_n = pg.locator("#pToc [data-toc]").count()
+        tbl = pg.locator("#pDoc table.rtable td br").count() == 1
+        lnk = pg.locator('#pDoc a[href="https://youtu.be/abcdefghijk"]').count() == 1
+        yt = "start=101" in (pg.get_attribute("#pDoc .dyt iframe", "src") or "")
+        toc_vis = pg.is_visible("#pToc")
+        check("이력서: 표·링크·유튜브·왼쪽 목차", toc_n == 3 and tbl and lnk and yt and toc_vis, f"{toc_n} {tbl} {lnk} {yt} {toc_vis}")
+        pg.set_viewport_size({"width": 500, "height": 900}); pg.wait_for_timeout(100)
+        check("이력서: 좁은 화면에선 목차 숨김", not pg.is_visible("#pToc"))
+        pg.click("#pvBack"); pg.wait_for_timeout(200); pg.set_viewport_size({"width": 1400, "height": 900})
+
         # 9) 폰 너비에서 가로 넘침 없음
         pg.set_viewport_size({"width": 390, "height": 800}); pg.wait_for_timeout(200)
         check("폰 너비 가로 넘침 없음", not pg.evaluate("document.documentElement.scrollWidth>innerWidth"))
