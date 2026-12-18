@@ -560,6 +560,8 @@ tr:hover .rowact,.rowact:focus-within{opacity:1}
 .doc figure img,.doc figure video{width:100%;max-width:100%;border-radius:10px;display:block;background:var(--hover)}
 .doc figcaption{font-size:13px;color:var(--muted);text-align:center}
 .doc figure.zf img,.doc figure.zf video{cursor:zoom-in;transition:filter .12s}
+.pmain .doc > figure{max-width:900px;width:100%;align-self:center}
+.lightbox .lb.zfit img,.lightbox .lb.zfit video{width:min(1500px,94vw);height:auto;max-height:calc(100vh - 110px);object-fit:contain;max-width:none}
 .doc figure.zf:hover img,.doc figure.zf:hover video{filter:brightness(1.08)}
 .docbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px 22px}
 /* 블록 편집기 */
@@ -4497,7 +4499,7 @@ addEventListener("scroll",()=>{ if(tocRaf) return; tocRaf=requestAnimationFrame(
 document.addEventListener("click",e=>{ const f=e.target.closest&&e.target.closest(".doc figure.zf[data-zm]"); if(!f || e.target.closest("a,button,video[controls]")) return;
   let m; try{ m=JSON.parse(f.dataset.zm); }catch{ return; }
   const lb=$("#lightbox");
-  lb.innerHTML=`<div class="lb">${mediaHTML({media:m.media,image:m.image},1600,true)}<div class="lbbar">${m.caption?`<span>${esc(m.caption)}</span>`:""}<button type="button" id="lbClose">닫기</button></div></div>`;
+  lb.innerHTML=`<div class="lb zfit">${mediaHTML({media:m.media,image:m.image},1600,true)}<div class="lbbar">${m.caption?`<span>${esc(m.caption)}</span>`:""}<button type="button" id="lbClose">닫기</button></div></div>`;
   lb.hidden=false; lb.querySelectorAll("video").forEach(v=>{ v.muted=true; const p=v.play&&v.play(); if(p) p.catch(()=>{}); }); });
 /* 글 안의 [글자](#제목) 링크: 같은 화면의 그 제목으로 이동 */
 document.addEventListener("click",e=>{ const a=e.target.closest&&e.target.closest("a[data-jump]"); if(!a) return; e.preventDefault();
