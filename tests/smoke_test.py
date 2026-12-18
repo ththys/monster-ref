@@ -626,6 +626,7 @@ def main():
         pg.click("[data-wpreview]"); pg.wait_for_timeout(400)
         toc_n = pg.locator("#pToc [data-toc]").count()
         tbl = pg.locator("#pDoc table.rtable td br").count() == 1
+        tbl = tbl and pg.evaluate("()=>{const t=document.querySelector('#pDoc table.rtable');return t.getBoundingClientRect().width<=document.querySelector('#pDoc').getBoundingClientRect().width+1}")
         lnk = pg.locator('#pDoc a[href="https://youtu.be/abcdefghijk"]').count() == 1
         yt = "start=101" in (pg.get_attribute("#pDoc .dyt iframe", "src") or "")
         toc_vis = pg.is_visible("#pToc")
